@@ -30,7 +30,7 @@ function menu(actif) {
   return h("div", { class: "nav" }, it.map(x => h("a", { href: "#/" + x[0], "data-rub": x[0], class: actif === x[0] ? "on" : "" }, x[1])), h("div", { class: "sp" }),
     h("a", { href: "#/login", "data-rub": "deconnexion", onclick: async e => { e.preventDefault(); const reel = session && session.mode === "fb"; sessionStorage.removeItem("acf:session"); sessionStorage.removeItem("acf:struct"); if (reel) await ACF.fb.signOut(); location.hash = "#/login"; } }, "Se déconnecter"));
 }
-function piedVersion() { return session && session.role === "admin" ? h("div", { class: "version" }, "outil v" + S.app.version + " · aide v" + S.app.versionAide) : h("div", { class: "version" }, " "); }
+function piedVersion() { return session && session.role === "admin" && st.mode === "fb" ? h("div", { class: "version" }, "outil v" + S.app.version + " · aide v" + S.app.versionAide) : h("div", { class: "version" }, " "); }
 function aide() {
   const v = h("div", { class: "voile2", onclick: () => { v.remove(); d.remove(); } });
   const d = h("div", { class: "drawer" }, h("h3", null, "Aide"), h("p", null, "Une réponse courte à vos questions."),
@@ -70,6 +70,13 @@ async function vueConnexion() {
   const pw = h("input", { class: "champ-i", type: "password", id: "cx-pw", placeholder: "Mot de passe", autocomplete: "current-password", "aria-label": "Mot de passe" });
   const err = h("div", { class: "err", role: "alert" }), info = h("div", { class: "msg", style: "display:none" });
   const bt = h("button", { class: "btn", type: "submit" }, "Se connecter");
+  const IC = { voir: '<path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6"/>',
+    cacher: '<path d="M10.585 10.587a2 2 0 0 0 2.829 2.828"/><path d="M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87"/><path d="M3 3l18 18"/>' };
+  const svg = k => '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[k] + '</svg>';
+  const ico = h("span", { class: "mdp-i", html: svg("voir") }), mot = h("span", { class: "mdp-t" }, "Afficher");
+  const voir = h("button", { type: "button", class: "mdp-b", "aria-label": "Afficher le mot de passe", "aria-pressed": "false", onclick: () => { const v = pw.type === "password"; pw.type = v ? "text" : "password"; ico.innerHTML = svg(v ? "cacher" : "voir"); mot.textContent = v ? "Masquer" : "Afficher"; voir.setAttribute("aria-label", v ? "Masquer le mot de passe" : "Afficher le mot de passe"); voir.setAttribute("aria-pressed", v ? "true" : "false"); pw.focus(); } }, ico, mot);
+  const champPw = h("div", { class: "mdp" }, pw, voir);
+  [em, pw].forEach(x => x.addEventListener("input", () => { err.textContent = ""; }));
   const entrer = async ev => { ev.preventDefault(); err.textContent = ""; info.style.display = "none";
     if (!em.value.trim() || !pw.value) { err.textContent = "Saisissez votre adresse e-mail et votre mot de passe."; return; }
     bt.disabled = true; bt.textContent = "Connexion…";
@@ -86,11 +93,11 @@ async function vueConnexion() {
       h("div", { class: "log" }, h("img", { class: "logo-t", src: "img/logo-turquoise.png", alt: "" }),
         h("h1", { html: "Bienvenue sur<br>l'" + S.app.nom }), h("div", { class: "devise" }, S.app.devise),
         h("div", { class: "sous" }, "Connexion à l'outil"),
-        h("form", { class: "carte-ident", onsubmit: entrer }, em, pw, err, bt, h("a", { class: "lien", href: "#", onclick: oubli, style: "display:block;margin-top:10px" }, "Mot de passe oublié ?"), info),
+        h("form", { class: "carte-ident", onsubmit: entrer }, em, champPw, err, bt, h("a", { class: "lien", href: "#", onclick: oubli, style: "display:block;margin-top:10px" }, "Mot de passe oublié ?"), info),
         h("div", { class: "sous", style: "margin-top:18px" }, "Ou essayez la démonstration (Église fictive, données inventées)"),
         h("div", { class: "profils-gros" }, prenoms.map(u => h("button", { class: "btn", type: "button", onclick: () => entrerDemo(u) }, S.roles[u.role].nom))),
         h("div", { class: "signa" }, S.app.comite + " · " + S.app.federation))),
-      h("div", { class: "version" }, "outil v" + S.app.version)));
+      h("div", { class: "version" }, " ")));
 }
 function vueSansDroits(s, texte) {
   $app.replaceChildren(entete(), h("div", { class: "fiche" }, h("h2", { class: "t" }, "Votre compte n'a pas encore de droits"),

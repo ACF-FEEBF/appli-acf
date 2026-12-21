@@ -205,3 +205,8 @@ a.brand{cursor:pointer}a.brand:hover .marque,a.brand:focus-visible .marque{text-
 a.pastille{color:#fff;text-decoration:none;cursor:pointer}
 .carte-ident .champ-i{margin:6px 0}
 .carte-ident .lien{color:var(--nuit2);font-weight:800}
+
+/* Mot de passe : bouton Afficher / Masquer */
+.mdp{position:relative}.mdp .champ-i{margin:6px 0;padding-right:136px}
+.mdp-b{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:var(--nuit2);font:800 1rem var(--ui);cursor:pointer}
+.mdp-b:hover{background:#ECE8F8}.mdp-b:focus-visible{outline:4px solid #FFD36E}.mdp-i{display:flex}
