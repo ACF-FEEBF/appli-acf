@@ -210,3 +210,6 @@ a.pastille{color:#fff;text-decoration:none;cursor:pointer}
 .mdp{position:relative}.mdp .champ-i{margin:6px 0;padding-right:136px}
 .mdp-b{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:var(--nuit2);font:800 1rem var(--ui);cursor:pointer}
 .mdp-b:hover{background:#ECE8F8}.mdp-b:focus-visible{outline:4px solid #FFD36E}.mdp-i{display:flex}
+
+/* Remplissage automatique du navigateur : on garde le champ blanc, comme à la saisie */
+.champ-i:-webkit-autofill,.champ-i:-webkit-autofill:hover,.champ-i:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px #fff inset;-webkit-text-fill-color:var(--texte);caret-color:var(--texte)}

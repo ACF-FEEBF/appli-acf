@@ -1,7 +1,9 @@
 /* Données de démonstration : Église FICTIVE du CHEMIN, noms inventés. Aucune donnée réelle. */
 ACF.seed = async function () {
   const S = ACF.SETTINGS, st = ACF.store;
-  if ((await st.list("users")).length) return;
+  const deja = await st.list("users");
+  for (const u of S.demo.comptes) if (!deja.some(x => x.id === u.id)) await st.put("users", Object.assign({ structure: S.demo.structure.id }, u));   // comptes de démo ajoutés depuis : on les complète sur les anciennes données
+  if (deja.length) return;
   for (const u of S.demo.comptes) await st.put("users", Object.assign({ structure: S.demo.structure.id }, u));
   await st.put("structures", Object.assign({ objectifPct: S.participation.objectifPct, attendues: S.demo.attendues, ouverte: true }, S.demo.structure));
   let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)];
