@@ -16,18 +16,19 @@ const baseUrl = () => location.href.split("#")[0];
 
 /* ---------- en-tête ---------- */
 function entete(titreAide) {
-  const logo = structure && structure.feebf !== false;
+  const logo = structure && structure.feebf !== false, lien = session && !/^#\/(f|s)\//.test(location.hash);
   return h("div", { class: "top" },
-    logo ? h("img", { class: "lg", src: "img/logo-blanc.png", alt: "FEEBF" }) : null,
-    h("div", { class: "marque" }, S.app.nom, h("small", null, S.app.devise)), h("div", { class: "sp" }),
+    h(lien ? "a" : "div", { class: "brand", href: lien ? "#/accueil" : null, title: lien ? "Retour à l'accueil" : null, "aria-label": lien ? "Retour à l'accueil" : null },
+      logo ? h("img", { class: "lg", src: "img/logo-blanc.png", alt: "FEEBF" }) : null,
+      h("div", { class: "marque" }, S.app.nom, h("small", null, S.app.devise))), h("div", { class: "sp" }),
     structure ? h("span", { class: "pastille" }, structure.nom) : null,
     h("button", { class: "aplus", onclick: () => { tailleIdx = (tailleIdx + 1) % S.fiches.tailleTexte.length; localStorage.setItem("acf:taille", tailleIdx); document.documentElement.style.fontSize = S.fiches.tailleTexte[tailleIdx] + "%"; } }, "A+ Texte"),
     h("button", { class: "btn-aide", "aria-label": "Aide", onclick: aide }, "?"));
 }
 function menu(actif) {
-  const it = [["suivi", "Collecte (phase 1)", "suivi_fiches"], ["resultats", "Résultats", "analyse"], ["eglise", "Fiche Église", "fiche_eglise"], ["phase2", "Suivi (phase 2)", "suivi_phase2"], ["admin", "Administration", "administration"]].filter(x => droit(x[2]));
-  return h("div", { class: "nav" }, it.map(x => h("a", { href: "#/" + x[0], class: actif === x[0] ? "on" : "" }, x[1])), h("div", { class: "sp" }),
-    h("a", { href: "#/login", onclick: () => { sessionStorage.removeItem("acf:session"); } }, "Se déconnecter"));
+  const it = [["accueil", "🏠 Accueil", null], ["suivi", "Collecte (phase 1)", "suivi_fiches"], ["resultats", "Résultats", "analyse"], ["eglise", "Fiche Église", "fiche_eglise"], ["phase2", "Suivi (phase 2)", "suivi_phase2"], ["admin", "Administration", "administration"]].filter(x => !x[2] || droit(x[2]));
+  return h("div", { class: "nav" }, it.map(x => h("a", { href: "#/" + x[0], "data-rub": x[0], class: actif === x[0] ? "on" : "" }, x[1])), h("div", { class: "sp" }),
+    h("a", { href: "#/login", "data-rub": "deconnexion", onclick: () => { sessionStorage.removeItem("acf:session"); } }, "Se déconnecter"));
 }
 function piedVersion() { return session && session.role === "admin" ? h("div", { class: "version" }, "outil v" + S.app.version + " · aide v" + S.app.versionAide) : h("div", { class: "version" }, " "); }
 function aide() {
@@ -39,17 +40,18 @@ function aide() {
   document.body.append(v, d);
 }
 function chantier(cle) { return S.chantiers && S.chantiers[cle] ? h("div", { class: "chantier", role: "note" }, h("span", { class: "pic" }, "🚧"), h("div", null, h("b", null, "Page en construction"), " — " + S.chantiers[cle].replace(/^Page en construction\s*:\s*/, ""))) : null; }
-function visite() {                               // bulles d'accueil façon BD : une flèche pointe la rubrique expliquée, une seule fois par compte
-  const cle = "acf:tour:" + session.id; if (localStorage.getItem(cle)) return; let i = 0;
+function visite(force) {                               // bulles d'accueil façon BD : une flèche pointe la rubrique expliquée, une seule fois par compte
+  const cle = "acf:tour:" + session.id; if (!force && localStorage.getItem(cle)) return; let i = 0;
+  const B = S.aide.bulles.filter(b => (!b.droit || droit(b.droit)) && (!b.cible || document.querySelector(b.cible)));
   const voile = h("div", { class: "voile2" }), anneau = h("div", { class: "anneau" }); document.body.append(voile, anneau);
   const fin = () => { voile.remove(); anneau.remove(); document.querySelectorAll(".bulle2").forEach(x => x.remove()); localStorage.setItem(cle, "1"); };
-  const montrer = () => { document.querySelectorAll(".bulle2").forEach(x => x.remove()); if (i >= S.aide.bulles.length) return fin();
-    const b = S.aide.bulles[i], cib = b.cible && document.querySelector(b.cible); if (cib) cib.scrollIntoView({ block: "nearest" });
+  const montrer = () => { document.querySelectorAll(".bulle2").forEach(x => x.remove()); if (i >= B.length) return fin();
+    const b = B[i], cib = b.cible && document.querySelector(b.cible); if (cib) cib.scrollIntoView({ block: "nearest" });
     const fl = h("div", { class: "fleche" });
     const bu = h("div", { class: "bulle2" }, fl, h("h4", null, b.titre), h("p", null, b.texte),
-      h("div", { class: "bas" }, h("span", { style: "color:var(--gris);font-weight:800" }, (i + 1) + " sur " + S.aide.bulles.length),
+      h("div", { class: "bas" }, h("span", { style: "color:var(--gris);font-weight:800" }, (i + 1) + " sur " + B.length),
         h("a", { class: "lien", href: "#", onclick: e => { e.preventDefault(); fin(); } }, "Passer"),
-        h("button", { class: "btn petit", onclick: () => { i++; montrer(); } }, i + 1 < S.aide.bulles.length ? "Suivant" : "Terminer")));
+        h("button", { class: "btn petit", onclick: () => { i++; montrer(); } }, i + 1 < B.length ? "Suivant" : "Terminer")));
     document.body.append(bu);
     if (!cib) { anneau.style.display = "none"; bu.style.cssText += "top:50%;left:50%;transform:translate(-50%,-50%)"; fl.style.display = "none"; return; }
     const r = cib.getBoundingClientRect(), pad = 6; anneau.style.cssText = "display:block;left:" + (r.left - pad) + "px;top:" + (r.top - pad) + "px;width:" + (r.width + 2 * pad) + "px;height:" + (r.height + 2 * pad) + "px";
@@ -63,7 +65,7 @@ function visite() {                               // bulles d'accueil façon BD 
 /* ---------- connexion ---------- */
 async function vueConnexion() {
   session = null; const prenoms = S.demo.comptes;
-  const entrer = async u => { sessionStorage.setItem("acf:session", u.id); location.hash = u.role === "responsable" ? "#/suivi" : "#/suivi"; };
+  const entrer = async u => { sessionStorage.setItem("acf:session", u.id); location.hash = "#/accueil"; };
   const email = h("input", { class: "champ-i", type: "email", value: "responsable@demo.acf", "aria-label": "Adresse e-mail" });
   $app.replaceChildren(h("div", { class: "top" }, h("img", { class: "lg", src: "img/logo-blanc.png", alt: "FEEBF" }),
     h("div", { class: "marque" }, S.app.nom, h("small", null, S.app.devise)), h("div", { class: "sp" }),
@@ -201,7 +203,6 @@ async function vueSuivi() {
       fiches.map(f => h("tr", null, h("td", null, f.reponses.prenom + " " + f.reponses.nom), h("td", { class: "cache" }, f.reponses.statut), h("td", { class: "cache" }, new Date(f.le).toLocaleDateString("fr-FR")),
         h("td", null, alertIds.has(f.id) ? h("span", { class: "badge alerte" }, "À vérifier") : h("span", { class: "badge ok" }, "OK")))))),
     piedVersion()));
-  visite();
 }
 
 /* ---------- résultats ---------- */
@@ -268,6 +269,18 @@ async function vueAdmin() {
     tr.map(t => { const f = fiches.find(x => x.id === t.fiche); return h("tr", null, h("td", null, new Date(t.le).toLocaleString("fr-FR")), h("td", null, f ? f.reponses.prenom + " " + f.reponses.nom : ""), h("td", null, t.champ), h("td", null, JSON.stringify(t.avant) + " → " + JSON.stringify(t.apres)), h("td", null, t.par)); })) : h("p", null, "Aucune correction pour l'instant."));
 }
 
+/* ---------- accueil ---------- */
+async function vueAccueil() {
+  const R = S.aide.bulles.filter(b => b.rub && droit(b.droit));
+  $app.replaceChildren(entete(), menu("accueil"), h("div", { class: "wrap" },
+    h("div", { class: "hero court acc-hero" }, h("img", { src: "img/accueil-l.webp", alt: "" }), h("div", { class: "txt" }, h("div", { class: "sur" }, structure.nom), h("h1", null, "Bonjour " + session.nom.split(" ")[0] + " !"), h("p", null, S.roles[session.role].nom + " · " + S.app.nom))),
+    h("h2", { class: "t" }, "Où voulez-vous aller ?"),
+    h("div", { class: "accgrid" }, R.map(b => h("a", { class: "acc", href: "#/" + b.rub }, h("span", { class: "ico" }, b.icone), h("b", null, b.titre), h("span", { class: "d" }, b.texte)))),
+    h("div", { class: "carte", style: "margin-top:18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap" }, h("span", null, "Envie de revoir les explications ?"), h("button", { class: "btn petit sec", onclick: () => visite(true) }, "Revoir la visite guidée")),
+    piedVersion()));
+  visite();
+}
+
 /* ---------- routeur ---------- */
 async function route() {
   await ACF.seed();
@@ -278,9 +291,9 @@ async function route() {
   if (!p[0] || p[0] === "login" || !session) { if (p[0] && p[0] !== "login") location.hash = "#/login"; return vueConnexion(); }
   structure = await st.get("structures", session.structure);
   const need = { suivi: "suivi_fiches", resultats: "analyse", eglise: "fiche_eglise", admin: "administration", phase2: "suivi_phase2" };
-  if (!droit(need[p[0]] || "suivi_fiches")) { toast("Cette rubrique n'est pas dans vos droits"); return location.hash = "#/suivi"; }
+  if (need[p[0]] && !droit(need[p[0]])) { toast("Cette rubrique n'est pas dans vos droits"); return location.hash = "#/accueil"; }
   if (p[0] === "phase2") return ACF.p2.vue(p[1], +p[2]);
-  ({ suivi: vueSuivi, resultats: vueResultats, eglise: vueEglise, admin: vueAdmin }[p[0]] || vueSuivi)();
+  ({ accueil: vueAccueil, suivi: vueSuivi, resultats: vueResultats, eglise: vueEglise, admin: vueAdmin }[p[0]] || vueAccueil)();
 }
 addEventListener("hashchange", route); addEventListener("load", route);
 ACF.debug = { route };

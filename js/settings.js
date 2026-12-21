@@ -18,7 +18,13 @@ ACF.SETTINGS = {
     bulles: [
       { titre: "Besoin d'aide ? Je suis là !", texte: "Touchez ce point d'interrogation à tout moment : une aide courte s'affiche tout de suite.", cible: ".btn-aide" },
       { titre: "Lire plus confortablement", texte: "Le bouton « A+ Texte » agrandit les caractères. Essayez-le !", cible: ".aplus" },
-      { titre: "Votre menu", texte: "Les rubriques de votre espace sont dans la barre en haut. Elles dépendent de vos droits.", cible: ".nav", pointe: "debut" }
+      { titre: "Accueil", texte: "Cliquez ici, ou sur le logo en haut à gauche, pour revenir à cet écran d'accueil à tout moment.", cible: "[data-rub=accueil]", pointe: "debut" },
+      { rub: "suivi", icone: "📋", titre: "Collecte (phase 1)", texte: "Suivez l'arrivée des fiches des membres, relancez ceux qui n'ont pas répondu et traitez les alertes de cohérence.", cible: "[data-rub=suivi]", droit: "suivi_fiches", pointe: "debut" },
+      { rub: "resultats", icone: "📊", titre: "Résultats", texte: "Les graphiques de l'Église, avec leurs étiquettes « Tendance » ou « Résultat », l'export Excel et, selon vos droits, les documents PDF et Word à imprimer.", cible: "[data-rub=resultats]", droit: "analyse", pointe: "debut" },
+      { rub: "eglise", icone: "⛪", titre: "Fiche Église", texte: "Les questions sur l'Église elle-même : foyers, activités, finances, environnement. Elles s'enregistrent étape par étape.", cible: "[data-rub=eglise]", droit: "fiche_eglise", pointe: "debut" },
+      { rub: "phase2", icone: "🧭", titre: "Suivi (phase 2)", texte: "Après le plan d'action : un point d'étape à 3, 6, 9 et 12 mois, avec l'avancement des priorités et l'évolution des signes de croissance.", cible: "[data-rub=phase2]", droit: "suivi_phase2", pointe: "debut" },
+      { rub: "admin", icone: "⚙️", titre: "Administration", texte: "Créez les comptes et choisissez leurs droits, consultez la trace des corrections.", cible: "[data-rub=admin]", droit: "administration", pointe: "debut" },
+      { titre: "Se déconnecter", texte: "Pensez à vous déconnecter en fin de séance, surtout sur un ordinateur partagé.", cible: "[data-rub=deconnexion]" }
     ],
     faq: [
       { q: "Qui voit mes réponses ?", r: "Seules les personnes de l'équipe d'accompagnement qui y ont droit. Les fiches sont nominatives et confidentielles." },

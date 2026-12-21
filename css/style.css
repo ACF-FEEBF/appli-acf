@@ -187,3 +187,11 @@ textarea.champ-i{min-height:110px;resize:vertical}
 .bulle2 .fleche.haut{top:-17px;border-right:0;border-bottom:0}
 .bulle2 .fleche.bas{bottom:-17px;border-left:0;border-top:0}
 @media print{.chantier{display:none!important}}
+
+.brand{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;min-width:0;border-radius:16px}
+a.brand{cursor:pointer}a.brand:hover .marque,a.brand:focus-visible .marque{text-decoration:underline}
+.accgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:12px 0}
+.acc{display:grid;gap:6px;background:#fff;border:2px solid var(--ligne);border-radius:22px;padding:18px 20px;text-decoration:none;color:var(--texte);box-shadow:0 10px 26px rgba(35,27,102,.16)}
+.acc:hover,.acc:focus-visible{border-color:var(--indigo);transform:translateY(-2px)}
+.acc .ico{font-size:2rem}.acc b{font-size:1.2rem;color:var(--nuit2)}.acc .d{color:var(--gris);font-weight:600;font-size:.95rem}
+.acc-hero{margin:14px 0}
