@@ -1,6 +1,6 @@
 /* Service worker de l'appli AcF : fonctionne hors ligne et se met à jour tout seul.
    Stratégie « réseau d'abord » : en ligne, on prend toujours la dernière version ; sans réseau, la copie gardée. */
-const VERSION = "1.2.5", CACHE = "acf-" + VERSION;
+const VERSION = "1.2.6", CACHE = "acf-" + VERSION;
 const FICHIERS = [
   "./css/style.css",
   "./fonts/dm-serif-display-latin-400-normal.woff2",

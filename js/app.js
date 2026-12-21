@@ -323,7 +323,10 @@ async function vueAdmin() {
     apercu, h("p", { class: "aide" }, "Rien n'est enregistré avant que vous cliquiez sur « Enregistrer ». Cet outil ne crée pas les comptes de connexion (console Firebase) : il règle seulement les droits.")) : null;
   const blocEglises = reel && adm ? [h("h3", { class: "t" }, "Églises accompagnées"),
     h("div", { class: "carte", style: "overflow:auto" }, sts.length ? h("table", { class: "liste" }, h("tr", null, h("th", null, "Église"), h("th", null, "Identifiant"), h("th", null, "Attendues"), h("th", null, "Collecte"), h("th", null, "Lien des membres")),
-      sts.map(x => { const lien = baseUrl() + "#/f/" + x.id; return h("tr", null, h("td", null, x.nom), h("td", null, x.id), h("td", null, x.attendues || ""),
+      sts.map(x => { const lien = baseUrl() + "#/f/" + x.id;
+        const att = h("input", { class: "champ-i", type: "number", min: 0, value: x.attendues || 0, "aria-label": "Fiches attendues pour " + x.nom, style: "width:96px;min-height:44px;padding:4px 10px;margin:0" });
+        const enr = h("button", { class: "btn petit sec", onclick: async () => { const n = Math.max(0, Math.round(+att.value) || 0); x.attendues = n; await st.put("structures", x); toast("Fiches attendues : " + n); vueAdmin(); } }, "Enregistrer");
+        return h("tr", null, h("td", null, x.nom), h("td", null, x.id), h("td", { style: "white-space:nowrap" }, att, " ", enr),
         h("td", null, h("button", { class: "btn petit sec", onclick: async () => { x.ouverte = x.ouverte === false; await st.put("structures", x); vueAdmin(); } }, x.ouverte === false ? "Fermée · rouvrir" : "Ouverte · fermer")),
         h("td", null, h("button", { class: "btn petit sec", onclick: () => copier(lien, "Lien copié !") }, "Copier le lien"))); })) : h("p", null, "Aucune Église pour l'instant.")),
     h("h3", { class: "t" }, "Créer une Église"), h("div", { class: "carte" }, h("div", { class: "q" }, sNom), h("div", { class: "q" }, sId), h("div", { class: "q" }, sAdr), h("div", { class: "q" }, sAtt),
