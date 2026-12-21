@@ -38,14 +38,25 @@ function aide() {
     h("button", { class: "btn petit", onclick: () => { v.remove(); d.remove(); } }, "Fermer"));
   document.body.append(v, d);
 }
-function visite() {                               // bulles d'accueil, une seule fois par compte
+function chantier(cle) { return S.chantiers && S.chantiers[cle] ? h("div", { class: "chantier", role: "note" }, h("span", { class: "pic" }, "🚧"), h("div", null, h("b", null, "Page en construction"), " — " + S.chantiers[cle].replace(/^Page en construction\s*:\s*/, ""))) : null; }
+function visite() {                               // bulles d'accueil façon BD : une flèche pointe la rubrique expliquée, une seule fois par compte
   const cle = "acf:tour:" + session.id; if (localStorage.getItem(cle)) return; let i = 0;
-  const voile = h("div", { class: "voile2" }); document.body.append(voile);
-  const montrer = () => { document.querySelectorAll(".bulle2").forEach(x => x.remove()); if (i >= S.aide.bulles.length) { voile.remove(); localStorage.setItem(cle, "1"); return; }
-    const b = S.aide.bulles[i]; document.body.append(h("div", { class: "bulle2" }, h("h4", null, b.titre), h("p", null, b.texte),
+  const voile = h("div", { class: "voile2" }), anneau = h("div", { class: "anneau" }); document.body.append(voile, anneau);
+  const fin = () => { voile.remove(); anneau.remove(); document.querySelectorAll(".bulle2").forEach(x => x.remove()); localStorage.setItem(cle, "1"); };
+  const montrer = () => { document.querySelectorAll(".bulle2").forEach(x => x.remove()); if (i >= S.aide.bulles.length) return fin();
+    const b = S.aide.bulles[i], cib = b.cible && document.querySelector(b.cible); if (cib) cib.scrollIntoView({ block: "nearest" });
+    const fl = h("div", { class: "fleche" });
+    const bu = h("div", { class: "bulle2" }, fl, h("h4", null, b.titre), h("p", null, b.texte),
       h("div", { class: "bas" }, h("span", { style: "color:var(--gris);font-weight:800" }, (i + 1) + " sur " + S.aide.bulles.length),
-        h("a", { class: "lien", href: "#", onclick: e => { e.preventDefault(); i = 99; montrer(); } }, "Passer"),
-        h("button", { class: "btn petit", onclick: () => { i++; montrer(); } }, i + 1 < S.aide.bulles.length ? "Suivant" : "Terminer")))); };
+        h("a", { class: "lien", href: "#", onclick: e => { e.preventDefault(); fin(); } }, "Passer"),
+        h("button", { class: "btn petit", onclick: () => { i++; montrer(); } }, i + 1 < S.aide.bulles.length ? "Suivant" : "Terminer")));
+    document.body.append(bu);
+    if (!cib) { anneau.style.display = "none"; bu.style.cssText += "top:50%;left:50%;transform:translate(-50%,-50%)"; fl.style.display = "none"; return; }
+    const r = cib.getBoundingClientRect(), pad = 6; anneau.style.cssText = "display:block;left:" + (r.left - pad) + "px;top:" + (r.top - pad) + "px;width:" + (r.width + 2 * pad) + "px;height:" + (r.height + 2 * pad) + "px";
+    const W = Math.min(360, innerWidth - 24); bu.style.width = W + "px"; const H = bu.offsetHeight, ax = b.pointe === "debut" ? r.left + Math.min(60, r.width / 2) : r.left + r.width / 2;
+    const left = Math.max(12, Math.min(ax - W / 2, innerWidth - W - 12)), dessous = r.bottom + pad + 22 + H < innerHeight - 8;
+    bu.style.left = left + "px"; bu.style.top = (dessous ? r.bottom + pad + 22 : Math.max(8, r.top - pad - 22 - H)) + "px";
+    fl.style.left = Math.max(18, Math.min(ax - left - 15, W - 48)) + "px"; fl.className = "fleche " + (dessous ? "haut" : "bas"); };
   montrer();
 }
 
@@ -273,5 +284,5 @@ async function route() {
 }
 addEventListener("hashchange", route); addEventListener("load", route);
 ACF.debug = { route };
-ACF.api = { S, st, h, $app, formulaire, entete, menu, piedVersion, copier, baseUrl, droit, visite, get session() { return session; }, comptages, graphConfig, questions, modele, get structure() { return structure; }, set structure(v) { structure = v; }, toast, YEAR, COUL };
+ACF.api = { S, st, h, chantier, $app, formulaire, entete, menu, piedVersion, copier, baseUrl, droit, visite, get session() { return session; }, comptages, graphConfig, questions, modele, get structure() { return structure; }, set structure(v) { structure = v; }, toast, YEAR, COUL };
 })();

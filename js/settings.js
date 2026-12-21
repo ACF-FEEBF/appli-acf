@@ -16,9 +16,9 @@ ACF.SETTINGS = {
   messageRelance: "Bonjour à tous ! Pour préparer l'accompagnement de notre Église, il nous manque encore des fiches. Si vous ne l'avez pas encore fait, merci de remplir la vôtre : {lien}  (environ 5 minutes). Déjà {recues} fiches reçues sur {attendues} : objectif {objectif} %. Merci !",
   aide: {
     bulles: [
-      { titre: "Besoin d'aide ? Je suis là !", texte: "Touchez ce point d'interrogation à tout moment : une aide courte s'affiche tout de suite." },
-      { titre: "Lire plus confortablement", texte: "Le bouton « A+ Texte » agrandit les caractères. Essayez-le !" },
-      { titre: "Votre menu", texte: "Les rubriques de votre espace sont dans la barre en haut. Elles dépendent de vos droits." }
+      { titre: "Besoin d'aide ? Je suis là !", texte: "Touchez ce point d'interrogation à tout moment : une aide courte s'affiche tout de suite.", cible: ".btn-aide" },
+      { titre: "Lire plus confortablement", texte: "Le bouton « A+ Texte » agrandit les caractères. Essayez-le !", cible: ".aplus" },
+      { titre: "Votre menu", texte: "Les rubriques de votre espace sont dans la barre en haut. Elles dépendent de vos droits.", cible: ".nav", pointe: "debut" }
     ],
     faq: [
       { q: "Qui voit mes réponses ?", r: "Seules les personnes de l'équipe d'accompagnement qui y ont droit. Les fiches sont nominatives et confidentielles." },
@@ -115,6 +115,8 @@ ACF.SETTINGS = {
       ]}
     ]}
   },
+  /* Pages en construction : un bandeau jaune à traitillés rouges s'affiche sur ces rubriques (clé = nom de la rubrique) */
+  chantiers: { phase2: "Page en construction : à travailler, compléter et valider par l'équipe de l'AcF. Les textes, questions et échéances sont une base de départ ; les données sont fictives." },
   /* ---- Phase 2 : suivi à 3, 6, 9 et 12 mois (base générique, à valider avec l'ACF) ---- */
   suivi: { echeancesMois: [3, 6, 9, 12], niveauxSignes: ["Très fort", "Fort", "Faible", "Très faible"], statutsActions: ["pas commencée", "en cours", "réalisée", "abandonnée"] },
   modeles_suivi: {
