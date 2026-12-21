@@ -1,0 +1,159 @@
+/* ===== RÉGLAGES : tout ce qui peut évoluer est ici, rien n'est codé en dur ailleurs ===== */
+window.ACF = window.ACF || {};
+ACF.SETTINGS = {
+  app: { nom: "appli AcF", devise: "une équipe pour marcher ensemble", version: "1.0.0-demo", versionAide: "1.0.0",
+         comite: "Accompagnement fédératif", federation: "Fédération des Églises Évangéliques Baptistes de France", logo: true },
+  mode: "demo",                      // "demo" (navigateur) ou "firebase" (plus tard)
+  participation: { objectifPct: 80 },
+  coherence: { naissanceMin: 1900, ageMinPourBapteme: 5, ageMinFiche: 8 },
+  fiches: { tailleTexte: [100, 125, 150] },
+  suivi: { echeancesMois: [3, 6, 9, 12] },          // phase 2 (prévu en version 1.1)
+  roles: {                                           // droits modifiables
+    admin:       { nom: "Administrateur", droits: ["lecture", "analyse", "documents", "administration", "suivi_fiches", "fiche_eglise", "suivi_phase2", "suivi_acf", "suivi_resp"] },
+    president:   { nom: "Président / équipe ACF", droits: ["lecture", "analyse", "documents", "suivi_fiches", "suivi_phase2", "suivi_acf"] },
+    responsable: { nom: "Responsable de l'Église", droits: ["suivi_fiches", "fiche_eglise", "suivi_phase2", "suivi_resp"] }
+  },
+  messageRelance: "Bonjour à tous ! Pour préparer l'accompagnement de notre Église, il nous manque encore des fiches. Si vous ne l'avez pas encore fait, merci de remplir la vôtre : {lien}  (environ 5 minutes). Déjà {recues} fiches reçues sur {attendues} : objectif {objectif} %. Merci !",
+  aide: {
+    bulles: [
+      { titre: "Besoin d'aide ? Je suis là !", texte: "Touchez ce point d'interrogation à tout moment : une aide courte s'affiche tout de suite." },
+      { titre: "Lire plus confortablement", texte: "Le bouton « A+ Texte » agrandit les caractères. Essayez-le !" },
+      { titre: "Votre menu", texte: "Les rubriques de votre espace sont dans la barre en haut. Elles dépendent de vos droits." }
+    ],
+    faq: [
+      { q: "Qui voit mes réponses ?", r: "Seules les personnes de l'équipe d'accompagnement qui y ont droit. Les fiches sont nominatives et confidentielles." },
+      { q: "Puis-je corriger une réponse ?", r: "Oui. Utilisez le lien personnel que vous avez reçu après l'envoi de votre fiche." },
+      { q: "Je suis très jeune ou très âgé(e) : que faire pour l'engagement ?", r: "Mettez 1 si vous ne pouvez pas vous engager dans un service." },
+      { q: "Combien de temps faut-il ?", r: "Environ 5 minutes. Rien n'est enregistré tant que vous n'avez pas appuyé sur « Envoyer »." }
+    ]
+  },
+  /* ---- Modèles de formulaires : libellés relus mot pour mot dans les formulaires Google actuels (21/12/2026) ---- */
+  modeles: {
+    fiche_individuelle: { titre: "Fiche individuelle", version: 1,
+      intro: "Pour les familles, merci de remplir un formulaire par personne vivant au foyer.",
+      sections: [
+      { titre: "Vous", questions: [
+        { id: "nom", type: "texte", label: "Nom", obligatoire: true },
+        { id: "prenom", type: "texte", label: "Prénom", obligatoire: true },
+        { id: "sexe", type: "choix_unique", label: "Sexe", options: ["Masculin", "Féminin"], obligatoire: true, graph: "resultat" },
+        { id: "naissance", type: "annee", label: "Année de naissance", aide: "Ne mettre que l'année de naissance", obligatoire: true, graph: "tranches_age" },
+        { id: "statut", type: "choix_unique", label: "Statut", aide: "Être membre de l'Église signifie être sur la liste officielle votée en AG ; toute autre personne (de 0 à 99 ans) a le statut d'ami(e). Choisir dans la liste ci-dessous.", options: ["Membre", "Ami(e) de l'église", "Je ne sais pas"], obligatoire: true, graph: "resultat" }
+      ]},
+      { titre: "Votre vie professionnelle", questions: [
+        { id: "secteur", type: "choix_unique", label: "Secteur d'activité", autre: true, obligatoire: true, graph: "tendance", autreLabel: "Autre secteur d'activité",
+          options: ["Santé", "Enseignement", "Batiment", "Agriculture", "Restauration", "Informatique", "Gestion-Management-Direction", "Finances-comptabilité", "Social (assitante sociale, éducateur..)", "Service (assistante maternelle, aide à la personne, maison de retraite..)", "Travailleur indépendant", "Sans activité"] },
+        { id: "emploi", type: "choix_unique", label: "Emploi", autre: true, obligatoire: true, graph: "tendance",
+          options: ["Emploi à temps plein", "Emploi à temps partiel", "Chomage", "Sans emploi ( mère ou père au foyer)", "Retraité", "Etudiant", "Travail en week end", "Ecolier, collégien, lycéen", "Travail de nuit"] },
+        { id: "lieu", type: "choix_unique", label: "Lieu d'habitation situé à :", aide: "À quelle distance du lieu de culte se trouve votre lieu d'habitation. Répondre soit en distance, soit en temps.", autre: true, obligatoire: true, graph: "tendance", autreLabel: "Autre lieu d'habitation",
+          options: ["à moins d'un kilomètre (km)", "de 1 à 2 km", "de 2 à 5 km", "plus de 5 km", "moins de 5 minutes (mn)", "de 5 à 10 mn", "environ 1/4 d'heure (h)", "environ 30 min", "plus de 30 min", "plus de une heure"] }
+      ]},
+      { titre: "Dans votre Église", questions: [
+        { id: "services", type: "choix_multiple", label: "Service dans l'Église : ce que vous faites actuellement (plusieurs réponses possibles).", aide: "Si très jeunes ou trop âgés, cocher « aucun ».", autre: true, exclusif: "aucun", obligatoire: true, graph: "tendance", autreLabel: "Autre service dans l'Église, si vous n'avez pas trouvé dans la liste ci-dessus",
+          options: ["garderie", "enseignement des enfants", "enseignement des ados, jeunes", "ménage", "prédication", "enseignement en étude biblique", "présidence de culte", "conducteur de louange", "accompagnement musical au culte", "chorale", "entretien des locaux", "enseignement dans un groupe de maison", "accueil d'un groupe de maison", "la prière", "évangélisation (stand au marché, distribution de tracts, etc.)", "action sociale (ABEJ, ...)", "accompagnement à la personne", "hospitalité, visites", "aucun"] },
+        { id: "engagement", type: "echelle", label: "Degré d'engagement actuel dans un ou plusieurs services dans l'Église", min: 1, max: 6, labelMin: "pas engagé(e)", labelMax: "très engagé(e)", aide: "Si très jeunes ou trop âgés, mettre 1.", obligatoire: true, graph: "tendance" },
+        { id: "dispo", type: "echelle", label: "Disponibilité restante pour un engagement dans l'Église", min: 1, max: 6, labelMin: "non disponible", labelMax: "très disponible", aide: "Si très jeunes ou trop âgés, mettre 1.", obligatoire: true, graph: "tendance" },
+        { id: "competences", type: "choix_multiple", label: "Compétence et/ou formation en", autre: true, exclusif: "rien de spécial", obligatoire: true, graph: "tendance", autreLabel: "Autre compétence et/ou formation (vous pouvez aussi signaler l'instrument musical que vous maîtrisez, ou les instruments)",
+          options: ["musique", "théologie", "biblique", "danse / théâtre", "comptabilité", "bricolage", "enseignement des enfants (AEE par ex)", "BAFA / BAFD", "informatique / traitement de texte", "rien de spécial"] }
+      ]},
+      { titre: "En dehors de l'Église", questions: [
+        { id: "benevolat", type: "texte_long", label: "Engagement(s) bénévole(s) extérieur(s) à l'Église" },
+        { id: "temps_ext", type: "echelle", label: "Temps consacré à cet engagement extérieur", min: 1, max: 6, labelMin: "peu", labelMax: "beaucoup", graph: "tendance" },
+        { id: "bapteme", type: "annee", label: "Année de baptême", aide: "Laissez vide si vous n'êtes pas baptisé(e)." }
+      ]}
+    ]},
+    fiche_eglise: { titre: "Fiche Église", version: 1,
+      intro: "Le pasteur (voire un ou deux membres du conseil) remplit cette fiche « Église » à partir des fiches individuelles recueillies, et toutes autres sources d'informations utiles.",
+      note: "Libellés repris des 34 questions de la fiche Église actuelle. Regroupement en rubriques proposé pour la lecture à l'écran.",
+      sections: [
+      { titre: "Foyers et personnes", questions: [
+        { id: "foyers", type: "nombre", label: "Combien de foyers", obligatoire: true },
+        { id: "monoparentaux", type: "nombre", label: "Combien de foyers monoparentaux", obligatoire: true },
+        { id: "seules", type: "nombre", label: "Combien de personnes seules", obligatoire: true },
+        { id: "mineurs_hors_lien", type: "nombre", label: "Combien de mineurs dont les parents n'ont pas de lien avec l'Église", obligatoire: true }
+      ]},
+      { titre: "Les activités de l'Église", questions: [
+        { id: "act_culte", type: "texte_long", label: "Activités de l'Église : le culte", aide: "Nombre de personnes présentes en moyenne à chaque culte. Ajoutez un commentaire si nécessaire.", obligatoire: true },
+        { id: "act_repas", type: "texte_long", label: "Activités de l'Église : repas fraternel, fêtes, sorties...", aide: "Types de rencontres, fréquence et nombre de personnes présentes.", obligatoire: true },
+        { id: "act_priere", type: "texte_long", label: "Activités de l'Église : réunion de prière", aide: "Nombre de réunions, fréquence et nombre de personnes par réunion.", obligatoire: true },
+        { id: "act_etude", type: "texte_long", label: "Activités de l'Église : groupe d'étude biblique (accent sur l'enseignement)", aide: "Fréquence et nombre de personnes.", obligatoire: true },
+        { id: "act_maison", type: "texte_long", label: "Activités de l'Église : groupes de maison (accent sur le partage)", aide: "Nombre de groupes, fréquence et nombre de personnes par groupe, découpage type de la rencontre, ...", obligatoire: true },
+        { id: "act_dames", type: "texte_long", label: "Activités de l'Église : groupe de dames", aide: "Fréquence, nombre de personnes.", obligatoire: true },
+        { id: "act_hommes", type: "texte_long", label: "Activités de l'Église : groupe d'hommes", aide: "Fréquence et nombre de personnes.", obligatoire: true },
+        { id: "act_chorale", type: "texte_long", label: "Activités de l'Église : chorale", aide: "Fréquence et nombre de personnes.", obligatoire: true },
+        { id: "act_garderie", type: "texte_long", label: "Activités de l'Église : garderie", aide: "Nombre d'enfants 0-3 ans (comparez avec le nombre total recensé).", obligatoire: true },
+        { id: "act_ecole", type: "texte_long", label: "Activités de l'Église : école du dimanche", aide: "Nombre de classes, nombre d'enfants 4-13 ans (comparez avec le nombre total recensé).", obligatoire: true },
+        { id: "act_ados", type: "texte_long", label: "Activités de l'Église : groupe d'ados", aide: "Types d'activités, nombre d'ados (comparez avec le nombre total recensé).", obligatoire: true },
+        { id: "act_jeunes", type: "texte_long", label: "Activités de l'Église : groupe de jeunes", aide: "Types d'activités, nombre de jeunes (comparez avec le nombre total recensé).", obligatoire: true },
+        { id: "act_formation", type: "texte_long", label: "Activités de l'Église : la formation (cours bibliques, préparation au baptême, ...)", aide: "Fréquence, nombre de personnes.", obligatoire: true },
+        { id: "act_autre", type: "texte_long", label: "Activités de l'Église : autre", obligatoire: true }
+      ]},
+      { titre: "Vers l'extérieur et la mission", questions: [
+        { id: "ext_activites", type: "choix_multiple", label: "Activités en direction de l'extérieur", aide: "Plusieurs réponses possibles.", autre: true, obligatoire: true,
+          options: ["parcours Alpha", "séries de réunions saisonnières", "concerts / spectacles / conférences", "émissions de radio", "distribution de tracts, porte-à-porte", "site internet / forum", "café-bar", "sorties, repas, fêtes", "prisons, hôpitaux, maisons de retraite", "culte festif"] },
+        { id: "ext_nouveaux", type: "nombre", label: "Combien de personnes se sont-elles rajoutées à l'Église dans les 3 dernières années, par conversion, suite aux actions d'évangélisation", obligatoire: true },
+        { id: "implantation", type: "choix_unique", label: "Avez-vous un projet d'implantation d'Église", options: ["oui", "non"], obligatoire: true, graph: "resultat" },
+        { id: "ext_social", type: "choix_multiple", label: "Activités en direction de l'extérieur : actions sociales", aide: "Plusieurs réponses possibles.", autre: true, obligatoire: true,
+          options: ["permanence d'écoute, aide aux sans papiers", "repas pour personnes en difficulté", "banque alimentaire", "vestiaire", "soutien scolaire"] },
+        { id: "mib", type: "choix_multiple", label: "Activités en direction de la Mission Intérieure Baptiste (MIB)", aide: "Plusieurs réponses possibles.", autre: true, obligatoire: true,
+          options: ["informations régulièrement données", "venue d'un missionnaire", "offrande spéciale"] },
+        { id: "ebm", type: "choix_multiple", label: "Activités en direction de la Mission Baptiste Européenne (EBM)", aide: "Plusieurs réponses possibles.", autre: true, obligatoire: true,
+          options: ["informations régulièrement données", "nouvelles affichées", "offrande(s) spéciale(s)", "venue d'un missionnaire EBM pour une présentation du travail", "l'église soutient-elle ses propres missionnaires ou travaille-t-elle avec d'autres missions"] }
+      ]},
+      { titre: "Finances", questions: [
+        { id: "budget", type: "nombre", label: "Finances : budget annuel", aide: "Indiquer la somme votée en AG.", obligatoire: true },
+        { id: "repartition", type: "texte_long", label: "Finances : répartition du budget", aide: "Pourcentage du budget consacré à : rémunération du pasteur, locaux, vie d'église, FEEBF (participations fédératives, MIB, EBM, offrande vocation), autre.", obligatoire: true },
+        { id: "donateurs", type: "nombre", label: "Finances : donateurs", aide: "Nombre de reçus fiscaux." },
+        { id: "top2", type: "nombre", label: "Comment sont réparties les ressources financières de l'Église : les 2 premières valeurs couvrent quel % du budget", aide: "Commencer par trier les reçus fiscaux par ordre décroissant de montant.", obligatoire: true },
+        { id: "top4", type: "nombre", label: "Les 4 premières valeurs couvrent quel % du budget", obligatoire: true },
+        { id: "top6", type: "nombre", label: "Les 6 premières valeurs couvrent quel % du budget", obligatoire: true },
+        { id: "top10", type: "nombre", label: "Les 10 premières valeurs couvrent quel % du budget", obligatoire: true }
+      ]},
+      { titre: "Votre environnement", questions: [
+        { id: "habitants", type: "nombre", label: "Nombre d'habitants dans la ville ou dans la zone de présence de l'Église", obligatoire: true },
+        { id: "dynamisme", type: "choix_unique", label: "Dynamisme économique local", aide: "Choisir dans la liste ci-dessous.", options: ["en développement", "stable", "en déclin"], obligatoire: true, graph: "resultat" },
+        { id: "eglises_evang", type: "nombre", label: "Nombre d'Églises évangéliques dans le secteur", obligatoire: true }
+      ]}
+    ]}
+  },
+  /* ---- Phase 2 : suivi à 3, 6, 9 et 12 mois (base générique, à valider avec l'ACF) ---- */
+  suivi: { echeancesMois: [3, 6, 9, 12], niveauxSignes: ["Très fort", "Fort", "Faible", "Très faible"], statutsActions: ["pas commencée", "en cours", "réalisée", "abandonnée"] },
+  modeles_suivi: {
+    suivi_membres: { titre: "Suivi de l'Église", version: 1, intro: "Quelques minutes pour dire où en est votre Église depuis sa journée d'Église.", sections: [
+      { titre: "Vous", questions: [
+        { id: "nom", type: "texte", label: "Nom", obligatoire: true }, { id: "prenom", type: "texte", label: "Prénom", obligatoire: true } ] },
+      { titre: "Le plan d'action", questions: [
+        { id: "avancement", type: "grille", lignes: "plan", niveaux: ["pas commencé", "démarré", "bien avancé", "réalisé", "je ne sais pas"], label: "Pour chaque priorité du plan d'action : « Où en est l'Église, selon vous ? »", obligatoire: true } ] },
+      { titre: "Les signes de croissance", questions: [
+        { id: "signes", type: "grille", niveaux: ["Très fort", "Fort", "Faible", "Très faible"], label: "Aujourd'hui, comment évaluez-vous chacun de ces signes de croissance dans votre Église ?", obligatoire: true,
+          lignes: ["Une spiritualité vivante", "Une direction efficace", "Formation de disciples", "Une vision claire et revendiquée", "Un culte « intégral »", "Un authentique amour fraternel", "L'évangélisation", "Engagement dans la société", "Ouvert au changement"] } ] },
+      { titre: "Votre regard", questions: [
+        { id: "encourage", type: "texte_long", label: "Qu'est-ce qui vous encourage le plus depuis la journée d'Église ?" },
+        { id: "freine", type: "texte_long", label: "Qu'est-ce qui vous freine ou vous préoccupe ?" },
+        { id: "besoin", type: "texte_long", label: "De quoi l'Église a-t-elle le plus besoin maintenant ?" } ] } ] },
+    suivi_responsable: { titre: "Section du responsable", version: 1, intro: "Faites le point sur l'avancement du plan d'action, puis donnez quelques repères sur la vie de l'Église.", sections: [
+      { titre: "Avancement du plan d'action", questions: [ { id: "actions", type: "actions_plan", label: "Pour chaque priorité du plan d'action", obligatoire: true } ] },
+      { titre: "Vie de l'Église", questions: [
+        { id: "faits", type: "texte_long", label: "Faits marquants depuis la dernière échéance" },
+        { id: "frequentation", type: "nombre", label: "Fréquentation moyenne au culte" },
+        { id: "nouveaux", type: "nombre", label: "Personnes nouvelles depuis la dernière échéance" },
+        { id: "baptemes", type: "nombre", label: "Baptêmes depuis la dernière échéance" },
+        { id: "echange", type: "choix_unique", label: "Souhaitez-vous un échange avec l'ACF ?", options: ["Oui", "Pas pour l'instant"], obligatoire: true } ] } ] },
+    suivi_acf: { titre: "Notes de l'ACF", version: 1, intro: "Visible uniquement des comptes de l'ACF. Le compte rendu de séance reste en dehors de l'outil.", sections: [
+      { titre: "Échange avec l'Église", questions: [
+        { id: "date", type: "date", label: "Date de l'échange", obligatoire: true },
+        { id: "mode", type: "choix_unique", label: "Mode", options: ["téléphone", "visioconférence", "visite sur place"], obligatoire: true },
+        { id: "presents", type: "texte", label: "Membre(s) de l'ACF présent(s)" },
+        { id: "points", type: "texte_long", label: "Points d'attention" },
+        { id: "prochaine", type: "texte", label: "Prochaine étape" },
+        { id: "prochaine_date", type: "date", label: "Date de la prochaine étape" } ] } ] }
+  },
+  demo: {
+    structure: { id: "chemin", nom: "Église du CHEMIN (fictive)", feebf: true, plan: [ { id: "p1", titre: "Renforcer l'accueil des nouveaux venus" }, { id: "p2", titre: "Mettre en place un groupe de jeunes" }, { id: "p3", titre: "Former de nouveaux responsables de groupe de maison" }, { id: "p4", titre: "Rénover la salle de réunion" }, { id: "p5", titre: "Organiser une action d'évangélisation chaque année" } ] },
+    comptes: [
+      { id: "u-admin", nom: "Philippe PEM", email: "admin@demo.acf", role: "admin" },
+      { id: "u-pres", nom: "Président ACF (démo)", email: "president@demo.acf", role: "president" },
+      { id: "u-resp", nom: "Responsable CHEMIN (démo)", email: "responsable@demo.acf", role: "responsable" }
+    ],
+    attendues: 46
+  }
+};
