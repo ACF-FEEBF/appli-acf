@@ -1,8 +1,8 @@
-# appli AcF
+# appli AcF — une équipe pour marcher ensemble
 
-« une équipe pour marcher ensemble » — outil de l'Accompagnement fédératif (FEEBF).
+Application web de l'Accompagnement fédératif (FEEBF). Site statique (HTML/CSS/JS), publié avec GitHub Pages.
 
-Version de démonstration : données fictives de l'Église du CHEMIN, stockées uniquement dans le navigateur.
-Aucune donnée réelle ne doit figurer dans ce dépôt.
-
-Auteur : Philippe PEM
+- Aucun mot de passe, identifiant ni donnée réelle dans ce dépôt.
+- La configuration Firebase (`js/settings.js`) est publique par conception : la protection des données repose sur les règles de sécurité de la base et sur les comptes.
+- Les droits de chacun sont enregistrés dans la base (collection `users`), jamais dans le code.
+- Le mode démonstration (Église fictive du CHEMIN) reste dans le navigateur de chaque personne.

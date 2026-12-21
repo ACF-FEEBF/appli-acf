@@ -195,3 +195,13 @@ a.brand{cursor:pointer}a.brand:hover .marque,a.brand:focus-visible .marque{text-
 .acc:hover,.acc:focus-visible{border-color:var(--indigo);transform:translateY(-2px)}
 .acc .ico{font-size:2rem}.acc b{font-size:1.2rem;color:var(--nuit2)}.acc .d{color:var(--gris);font-weight:600;font-size:.95rem}
 .acc-hero{margin:14px 0}
+
+.profils-gros{display:grid;gap:10px;margin:8px 0 14px}
+.carte-ident{border:2px dashed var(--ligne);border-radius:16px;padding:12px 14px;display:grid;gap:8px;background:#F6F0E4}.carte-ident small{color:var(--gris);font-weight:600}
+.drawer ol,.drawer ul{padding-left:22px;margin:8px 0}.drawer li{margin:4px 0}
+.maj-ban{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:90;background:#231B66;color:#fff;border-radius:18px;padding:12px 16px;display:flex;gap:14px;align-items:center;box-shadow:0 12px 30px rgba(0,0,0,.4);font-weight:700;max-width:94vw}
+@media print{.maj-ban{display:none!important}}
+
+a.pastille{color:#fff;text-decoration:none;cursor:pointer}
+.carte-ident .champ-i{margin:6px 0}
+.carte-ident .lien{color:var(--nuit2);font-weight:800}

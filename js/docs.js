@@ -7,7 +7,7 @@ ACF.docs = (function () {
   const sauver = (blob, nom) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nom; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
   const propre = s => String(s).replace(/[^\wÀ-ÿ \-]/g, "").trim();
   const dateFr = () => new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
-  const fiches = () => A().st.find("fiches", f => f.structure === A().structure.id);
+  const fiches = () => A().st.find("fiches", f => f.structure === A().structure.id, A().structure.id);
   const nomComplet = f => (f.reponses.prenom + " " + f.reponses.nom).trim();
 
   /* ---------- PDF Résultats graphiques ---------- */

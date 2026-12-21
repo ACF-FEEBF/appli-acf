@@ -12,9 +12,9 @@ const moy = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 
 async function seed(s) {
   let r = 11; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  const fiches = (await st.find("fiches", f => f.structure === s.id)).slice(0, 32);
+  const fiches = (await st.find("fiches", f => f.structure === s.id)).slice(0, 46);
   const base = [3, 3, 2, 3, 3, 3, 2, 2, 2], avN = ["pas commencé", "démarré", "bien avancé", "réalisé"];
-  const profil = { 3: [[1, 1, 0, 0, 1], 30], 6: [[2, 1, 1, 0, 1], 26] };
+  const profil = { 3: [[1, 1, 0, 0, 1], 40], 6: [[2, 1, 1, 0, 1], 36] };
   for (const n of S.suivi.echeancesMois) {
     if (addMois(s.planValideLe, n) > auj() || !profil[n]) continue;
     const [pa, nb] = profil[n];
@@ -34,11 +34,11 @@ async function seed(s) {
   }
 }
 async function ensure(s) {
-  let ch = false;
-  if (!s.plan) { s.plan = S.demo.structure.plan; ch = true; }
-  if (!s.planValideLe) { const d = new Date(); d.setMonth(d.getMonth() - 7); s.planValideLe = d.toISOString().slice(0, 10); ch = true; }
-  if (!s.p2seed && s.id === "chemin") { await seed(s); s.p2seed = true; ch = true; }
-  if (ch) await st.put("structures", s);
+  let ch = false; const demo = s.id === S.demo.structure.id;
+  if (!s.plan) { s.plan = demo ? S.demo.structure.plan : []; ch = true; }
+  if (!s.planValideLe) { const d = new Date(); if (demo) d.setMonth(d.getMonth() - 7); s.planValideLe = d.toISOString().slice(0, 10); ch = true; }
+  if (!s.p2seed && demo) { await seed(s); s.p2seed = true; ch = true; }
+  if (ch) { try { await st.put("structures", s); } catch (e) { /* lecture seule : on garde les valeurs en mémoire */ } }
   return s;
 }
 
@@ -55,7 +55,7 @@ function badgeEch(n, s, nbM, resp, acf) {
 async function vue(p1, p2) {
   const s = await ensure(A.structure);
   if (p1 === "resp" || p1 === "acf") return vueForm(p1, p2, s);
-  const R = await st.find("suivi_rep", r => r.structure === s.id), E = S.suivi.echeancesMois, ouv = E.filter(n => addMois(s.planValideLe, n) <= auj());
+  const R = await st.find("suivi_rep", r => r.structure === s.id, s.id), E = S.suivi.echeancesMois, ouv = E.filter(n => addMois(s.planValideLe, n) <= auj());
   const mem = n => R.filter(r => r.kind === "membre" && r.mois === n), get = (k, n) => R.find(r => r.kind === k && r.mois === n);
   const sel = E.includes(p1 ? +p1 : 0) ? +p1 : (ouv.filter(n => mem(n).length).pop() || E[0]);
   const plan = s.plan.map(a => a.titre);
@@ -96,7 +96,7 @@ async function vueForm(kind, mois, s) {
   const need = kind === "resp" ? "suivi_resp" : "suivi_acf";
   if (!A.droit(need) || !S.suivi.echeancesMois.includes(mois)) { A.toast("Cette rubrique n'est pas dans vos droits"); location.hash = "#/phase2"; return; }
   const mid = kind === "resp" ? "suivi_responsable" : "suivi_acf", M = A.modele(mid);
-  const ex = (await st.find("suivi_rep", r => r.structure === s.id && r.mois === mois && r.kind === kind))[0];
+  const ex = (await st.find("suivi_rep", r => r.structure === s.id && r.mois === mois && r.kind === kind, s.id))[0];
   const f = A.formulaire(mid, ex ? ex.reponses : null, async r => { await st.put("suivi_rep", { id: ex ? ex.id : "r" + st.uid(), structure: s.id, mois, kind, reponses: r, le: new Date().toISOString(), v: M.version }); A.toast("Enregistré"); location.hash = "#/phase2/" + mois; }, "Enregistrer");
   $app.replaceChildren(A.entete(), A.menu("phase2"), h("div", { class: "wrap" }, A.chantier("phase2"), h("h2", { class: "t" }, M.titre + " — " + mois + " mois"), M.intro ? h("p", { class: "avert" }, M.intro) : null, f, A.piedVersion()));
 }
@@ -105,10 +105,10 @@ async function publique(sid, mois, token) {
   const s = await st.get("structures", sid); A.structure = s;
   if (!s || !S.suivi.echeancesMois.includes(mois)) { $app.replaceChildren(A.entete(), h("div", { class: "fiche" }, h("h2", { class: "t" }, "Lien introuvable"))); return; }
   await ensure(s); const M = A.modele("suivi_membres");
-  const ex = token ? (await st.find("suivi_rep", r => r.token === token && r.structure === sid && r.mois === mois))[0] : null;
-  if (token && !ex) { $app.replaceChildren(A.entete(), h("div", { class: "fiche" }, h("h2", { class: "t" }, "Lien personnel introuvable"))); return; }
+  const ex = token ? await st.byToken("suivi_rep", token, sid) : null;
+  if (token && (!ex || ex.mois !== mois)) { $app.replaceChildren(A.entete(), h("div", { class: "fiche" }, h("h2", { class: "t" }, "Lien personnel introuvable"))); return; }
   const f = A.formulaire("suivi_membres", ex ? ex.reponses : null, async r => {
-    const obj = ex ? Object.assign({}, ex, { reponses: r, modifieLe: new Date().toISOString() }) : { id: "m" + st.uid(), token: st.uid() + st.uid(), structure: sid, mois, kind: "membre", reponses: r, le: new Date().toISOString(), v: M.version };
+    const obj = ex ? Object.assign({}, ex, { reponses: r, modifieLe: new Date().toISOString() }) : (tk => ({ id: tk, token: tk, structure: sid, mois, kind: "membre", reponses: r, le: new Date().toISOString(), v: M.version }))(st.token());
     await st.put("suivi_rep", obj); const lien = A.baseUrl() + "#/s/" + sid + "/" + mois + "/" + obj.token;
     $app.replaceChildren(A.entete(), h("div", { class: "fiche" }, h("h2", { class: "t" }, ex ? "Corrections enregistrées" : "Merci, votre réponse est envoyée !"),
       h("div", { class: "carte" }, h("p", null, "Votre regard aide votre Église à avancer ensemble. Vous pouvez corriger vos réponses avec votre lien personnel. Gardez-le pour vous : il est secret."),

@@ -1,17 +1,21 @@
 /* ===== RÉGLAGES : tout ce qui peut évoluer est ici, rien n'est codé en dur ailleurs ===== */
 window.ACF = window.ACF || {};
 ACF.SETTINGS = {
-  app: { nom: "appli AcF", devise: "une équipe pour marcher ensemble", version: "1.0.0-demo", versionAide: "1.0.0",
+  app: { nom: "appli AcF", devise: "une équipe pour marcher ensemble", version: "1.2.1", versionAide: "1.2.1",
          comite: "Accompagnement fédératif", federation: "Fédération des Églises Évangéliques Baptistes de France", logo: true },
-  mode: "demo",                      // "demo" (navigateur) ou "firebase" (plus tard)
+  mode: "demo",                      // mode de départ ; la connexion réelle (Firebase) est proposée sur l'écran d'accueil
+  firebase: {                         // configuration publique du projet Firebase (ce n'est pas un secret : la protection vient des règles de sécurité)
+    config: { apiKey: "AIzaSyB14Isd3O5rf4WoQ85KhmA9Kw2ntweiDuM", authDomain: "appli-acf-feebf.firebaseapp.com", projectId: "appli-acf-feebf",
+              storageBucket: "appli-acf-feebf.firebasestorage.app", messagingSenderId: "629954506032", appId: "1:629954506032:web:a821837c0e1c247468acf5" }
+  },
   participation: { objectifPct: 80 },
   coherence: { naissanceMin: 1900, ageMinPourBapteme: 5, ageMinFiche: 8 },
   fiches: { tailleTexte: [100, 125, 150] },
   suivi: { echeancesMois: [3, 6, 9, 12] },          // phase 2 (prévu en version 1.1)
   roles: {                                           // droits modifiables
-    admin:       { nom: "Administrateur", droits: ["lecture", "analyse", "documents", "administration", "suivi_fiches", "fiche_eglise", "suivi_phase2", "suivi_acf", "suivi_resp"] },
-    president:   { nom: "Président / équipe ACF", droits: ["lecture", "analyse", "documents", "suivi_fiches", "suivi_phase2", "suivi_acf"] },
-    responsable: { nom: "Responsable de l'Église", droits: ["suivi_fiches", "fiche_eglise", "suivi_phase2", "suivi_resp"] }
+    admin:       { nom: "Administrateur", salutation: "Bonjour {prenom} !", droits: ["lecture", "analyse", "documents", "administration", "suivi_fiches", "fiche_eglise", "suivi_phase2", "suivi_acf", "suivi_resp"] },
+    equipe:      { nom: "Équipe AcF", salutation: "Bonjour à toute l'équipe AcF !", droits: ["lecture", "analyse", "documents", "suivi_fiches", "suivi_phase2", "suivi_acf"] },
+    responsable: { nom: "Responsable de l'Église", salutation: "Bonjour et merci de votre engagement !", droits: ["suivi_fiches", "fiche_eglise", "suivi_phase2", "suivi_resp"] }
   },
   messageRelance: "Bonjour à tous ! Pour préparer l'accompagnement de notre Église, il nous manque encore des fiches. Si vous ne l'avez pas encore fait, merci de remplir la vôtre : {lien}  (environ 5 minutes). Déjà {recues} fiches reçues sur {attendues} : objectif {objectif} %. Merci !",
   aide: {
@@ -24,12 +28,16 @@ ACF.SETTINGS = {
       { rub: "eglise", icone: "⛪", titre: "Fiche Église", texte: "Les questions sur l'Église elle-même : foyers, activités, finances, environnement. Elles s'enregistrent étape par étape.", cible: "[data-rub=eglise]", droit: "fiche_eglise", pointe: "debut" },
       { rub: "phase2", icone: "🧭", titre: "Suivi (phase 2)", texte: "Après le plan d'action : un point d'étape à 3, 6, 9 et 12 mois, avec l'avancement des priorités et l'évolution des signes de croissance.", cible: "[data-rub=phase2]", droit: "suivi_phase2", pointe: "debut" },
       { rub: "admin", icone: "⚙️", titre: "Administration", texte: "Créez les comptes et choisissez leurs droits, consultez la trace des corrections.", cible: "[data-rub=admin]", droit: "administration", pointe: "debut" },
+      { titre: "Installer l'appli", texte: "Installez l'appli sur votre téléphone, votre tablette ou votre ordinateur : elle s'ouvre comme une application et se met à jour toute seule. Cliquez ici pour la marche à suivre selon votre appareil.", cible: "#carte-installer" },
       { titre: "Se déconnecter", texte: "Pensez à vous déconnecter en fin de séance, surtout sur un ordinateur partagé.", cible: "[data-rub=deconnexion]" }
     ],
     faq: [
+      { q: "J'ai oublié mon mot de passe", r: "Sur l'écran de connexion, saisissez votre adresse e-mail puis cliquez sur « Mot de passe oublié ? ». Vous recevez un message pour en choisir un nouveau (regardez dans les courriers indésirables). Si rien n'arrive, écrivez à l'administrateur." },
+      { q: "Je suis connecté(e) mais je ne vois rien", r: "Votre compte existe, mais l'administrateur doit encore vous donner vos droits. Écrivez-lui en indiquant l'adresse e-mail utilisée." },
       { q: "Qui voit mes réponses ?", r: "Seules les personnes de l'équipe d'accompagnement qui y ont droit. Les fiches sont nominatives et confidentielles." },
       { q: "Puis-je corriger une réponse ?", r: "Oui. Utilisez le lien personnel que vous avez reçu après l'envoi de votre fiche." },
       { q: "Je suis très jeune ou très âgé(e) : que faire pour l'engagement ?", r: "Mettez 1 si vous ne pouvez pas vous engager dans un service." },
+      { q: "Comment installer l'appli sur mon téléphone ou mon ordinateur ?", r: "Depuis l'écran d'accueil, ouvrez la carte « Installer l'appli » : la marche à suivre s'adapte à votre appareil (Android, iPhone, iPad, Windows, Mac)." },
       { q: "Combien de temps faut-il ?", r: "Environ 5 minutes. Rien n'est enregistré tant que vous n'avez pas appuyé sur « Envoyer »." }
     ]
   },
@@ -121,6 +129,25 @@ ACF.SETTINGS = {
       ]}
     ]}
   },
+  /* ---- Installation sur les appareils et mises à jour (marche à suivre affichée dans l'appli) ---- */
+  installation: {
+    intro: "L'appli s'installe en quelques secondes, sans boutique d'applications. Elle s'ouvre ensuite comme une application, avec son icône, et se met à jour toute seule.",
+    plateformes: [
+      { id: "android", titre: "Android (téléphone ou tablette)", etapes: ["Ouvrez le site avec Chrome.", "Touchez le menu ⋮ en haut à droite.", "Touchez « Installer l'application » (ou « Ajouter à l'écran d'accueil »).", "Confirmez avec « Installer ». L'icône apparaît sur votre écran d'accueil."], note: "Avec Samsung Internet : menu ☰, puis « Ajouter la page à », puis « Écran d'accueil »." },
+      { id: "ios", titre: "iPhone et iPad", etapes: ["Ouvrez le site avec Safari.", "Touchez le bouton Partager (un carré avec une flèche vers le haut).", "Faites défiler et touchez « Sur l'écran d'accueil ».", "Touchez « Ajouter » en haut à droite. L'icône apparaît sur votre écran d'accueil."], note: "Selon la version d'iOS, d'autres navigateurs proposent aussi « Sur l'écran d'accueil » dans leur menu Partager. Safari reste le plus sûr." },
+      { id: "windows", titre: "Ordinateur Windows ou Chromebook (Chrome ou Edge)", etapes: ["Ouvrez le site avec Chrome ou Edge.", "Cliquez sur l'icône « Installer » à droite de la barre d'adresse (un écran avec une flèche).", "Si vous ne la voyez pas : sous Chrome, menu ⋮ puis « Enregistrer et partager » puis « Installer… » ; sous Edge, menu ⋯ puis « Applications » puis « Installer ce site en tant qu'application ».", "Confirmez. L'appli s'ouvre dans sa propre fenêtre."] },
+      { id: "mac", titre: "Mac (Safari, Chrome ou Edge)", etapes: ["Avec Chrome ou Edge : même marche à suivre que sur Windows.", "Avec Safari : menu « Fichier » puis « Ajouter au Dock », puis « Ajouter »."], note: "Safari demande une version récente (Safari 17 ou plus, macOS Sonoma)." },
+      { id: "autre", titre: "Autre navigateur (Firefox…)", etapes: ["Firefox sur ordinateur ne permet pas d'installer l'appli : utilisez Chrome ou Edge, ou ajoutez simplement le site à vos favoris.", "Sur Android, Firefox propose « Installer » dans son menu ⋮."] }
+    ],
+    maj: {
+      titre: "Mises à jour",
+      texte: "Les mises à jour sont automatiques. À l'ouverture de l'appli, si une nouvelle version est disponible, un bandeau vous propose d'actualiser en un clic. Vous n'avez rien à réinstaller.",
+      cacheTitre: "Si l'ancienne version s'affiche encore (rare)",
+      cache: ["Fermez complètement l'appli, puis rouvrez-la.", "Sur ordinateur : appuyez sur Ctrl + F5 (Cmd + Maj + R sur Mac).", "Android : Réglages > Applications > Chrome > Stockage > Vider le cache.", "iPhone et iPad : Réglages > Safari (ou Réglages > Apps > Safari) > Avancé > Données de sites web, puis supprimez celles du site. Ou retirez l'icône et réinstallez l'appli.", "Ordinateur : Ctrl + Maj + Suppr, puis cochez « Images et fichiers en cache »."],
+      precaution: "En mode démonstration, vider les données du site efface les fiches fictives de votre appareil, sans conséquence. Quand l'outil sera ouvert aux Églises, les données seront sur le serveur et ne seront pas effacées.",
+      exigence: "Quand une version exige vraiment ce vidage, l'administrateur vous l'indique dans son message de mise à jour."
+    }
+  },
   /* Pages en construction : un bandeau jaune à traitillés rouges s'affiche sur ces rubriques (clé = nom de la rubrique) */
   chantiers: { phase2: "Page en construction : à travailler, compléter et valider par l'équipe de l'AcF. Les textes, questions et échéances sont une base de départ ; les données sont fictives." },
   /* ---- Phase 2 : suivi à 3, 6, 9 et 12 mois (base générique, à valider avec l'ACF) ---- */
@@ -158,10 +185,10 @@ ACF.SETTINGS = {
   demo: {
     structure: { id: "chemin", nom: "Église du CHEMIN (fictive)", feebf: true, plan: [ { id: "p1", titre: "Renforcer l'accueil des nouveaux venus" }, { id: "p2", titre: "Mettre en place un groupe de jeunes" }, { id: "p3", titre: "Former de nouveaux responsables de groupe de maison" }, { id: "p4", titre: "Rénover la salle de réunion" }, { id: "p5", titre: "Organiser une action d'évangélisation chaque année" } ] },
     comptes: [
-      { id: "u-admin", nom: "Philippe PEM", email: "admin@demo.acf", role: "admin" },
-      { id: "u-pres", nom: "Président ACF (démo)", email: "president@demo.acf", role: "president" },
-      { id: "u-resp", nom: "Responsable CHEMIN (démo)", email: "responsable@demo.acf", role: "responsable" }
+      { id: "u-admin", nom: "Philippe PEM", role: "admin" },
+      { id: "u-equipe", nom: "Équipe AcF", role: "equipe" },
+      { id: "u-resp", nom: "Responsable CHEMIN (démo)", role: "responsable" }
     ],
-    attendues: 46
+    attendues: 52
   }
 };

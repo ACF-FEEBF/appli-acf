@@ -9,12 +9,12 @@ ACF.seed = async function () {
   const noms = ["Martel", "Duval", "Lemaire", "Garnier", "Rousseau", "Perrin", "Colin", "Masson", "Leclerc", "Fontaine", "Giraud", "Bonnet", "Chevalier", "Roche", "Marchand", "Dupuis"];
   const M = S.modeles.fiche_individuelle, Q = {}; M.sections.forEach(x => x.questions.forEach(q => Q[q.id] = q));
   const poids = (opts, w) => { let t = w.reduce((a, b) => a + b, 0), r = rnd() * t; for (let i = 0; i < opts.length; i++) { r -= w[i]; if (r <= 0) return opts[i]; } return opts[0]; };
-  const nb = 38, SERV = Q.services.options.filter(x => x !== "aucun"), COMP = Q.competences.options.filter(x => x !== "rien de spécial");
+  const nb = 46, SERV = Q.services.options.filter(x => x !== "aucun"), COMP = Q.competences.options.filter(x => x !== "rien de spécial");
   for (let i = 0; i < nb; i++) {
     const naiss = Math.round(1940 + Math.pow(rnd(), 0.9) * 66), age = 2026 - naiss;
     const retr = age >= 65, jeune = age < 18, etu = !jeune && age < 26;
     const r = {
-      nom: noms[i % noms.length], prenom: pren[i], sexe: rnd() < 0.52 ? "Masculin" : "Féminin", naissance: naiss,
+      nom: noms[i % noms.length], prenom: pren[i % pren.length], sexe: rnd() < 0.52 ? "Masculin" : "Féminin", naissance: naiss,
       statut: poids(Q.statut.options, [58, 38, 4]),
       secteur: retr || jeune ? "Sans activité" : pick(Q.secteur.options.slice(0, 11)),
       emploi: jeune ? "Ecolier, collégien, lycéen" : etu ? "Etudiant" : retr ? "Retraité" : pick(["Emploi à temps plein", "Emploi à temps plein", "Emploi à temps partiel", "Chomage", "Sans emploi ( mère ou père au foyer)"]),

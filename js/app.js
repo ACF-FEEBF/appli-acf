@@ -21,14 +21,14 @@ function entete(titreAide) {
     h(lien ? "a" : "div", { class: "brand", href: lien ? "#/accueil" : null, title: lien ? "Retour à l'accueil" : null, "aria-label": lien ? "Retour à l'accueil" : null },
       logo ? h("img", { class: "lg", src: "img/logo-blanc.png", alt: "FEEBF" }) : null,
       h("div", { class: "marque" }, S.app.nom, h("small", null, S.app.devise))), h("div", { class: "sp" }),
-    structure ? h("span", { class: "pastille" }, structure.nom) : null,
+    structure ? (session && session.mode === "fb" && session.role !== "responsable" ? h("a", { class: "pastille", href: "#/eglises", title: "Changer d'Église" }, structure.nom + " ▾") : h("span", { class: "pastille" }, structure.nom)) : null,
     h("button", { class: "aplus", onclick: () => { tailleIdx = (tailleIdx + 1) % S.fiches.tailleTexte.length; localStorage.setItem("acf:taille", tailleIdx); document.documentElement.style.fontSize = S.fiches.tailleTexte[tailleIdx] + "%"; } }, "A+ Texte"),
     h("button", { class: "btn-aide", "aria-label": "Aide", onclick: aide }, "?"));
 }
 function menu(actif) {
   const it = [["accueil", "🏠 Accueil", null], ["suivi", "Collecte (phase 1)", "suivi_fiches"], ["resultats", "Résultats", "analyse"], ["eglise", "Fiche Église", "fiche_eglise"], ["phase2", "Suivi (phase 2)", "suivi_phase2"], ["admin", "Administration", "administration"]].filter(x => !x[2] || droit(x[2]));
   return h("div", { class: "nav" }, it.map(x => h("a", { href: "#/" + x[0], "data-rub": x[0], class: actif === x[0] ? "on" : "" }, x[1])), h("div", { class: "sp" }),
-    h("a", { href: "#/login", "data-rub": "deconnexion", onclick: () => { sessionStorage.removeItem("acf:session"); } }, "Se déconnecter"));
+    h("a", { href: "#/login", "data-rub": "deconnexion", onclick: async e => { e.preventDefault(); const reel = session && session.mode === "fb"; sessionStorage.removeItem("acf:session"); sessionStorage.removeItem("acf:struct"); if (reel) await ACF.fb.signOut(); location.hash = "#/login"; } }, "Se déconnecter"));
 }
 function piedVersion() { return session && session.role === "admin" ? h("div", { class: "version" }, "outil v" + S.app.version + " · aide v" + S.app.versionAide) : h("div", { class: "version" }, " "); }
 function aide() {
@@ -65,22 +65,43 @@ function visite(force) {                               // bulles d'accueil faço
 /* ---------- connexion ---------- */
 async function vueConnexion() {
   session = null; const prenoms = S.demo.comptes;
-  const entrer = async u => { sessionStorage.setItem("acf:session", u.id); location.hash = "#/accueil"; };
-  const email = h("input", { class: "champ-i", type: "email", value: "responsable@demo.acf", "aria-label": "Adresse e-mail" });
+  const entrerDemo = u => { sessionStorage.setItem("acf:session", u.id); location.hash = "#/accueil"; };
+  const em = h("input", { class: "champ-i", type: "email", id: "cx-mail", placeholder: "Adresse e-mail", autocomplete: "username", inputmode: "email", "aria-label": "Adresse e-mail" });
+  const pw = h("input", { class: "champ-i", type: "password", id: "cx-pw", placeholder: "Mot de passe", autocomplete: "current-password", "aria-label": "Mot de passe" });
+  const err = h("div", { class: "err", role: "alert" }), info = h("div", { class: "msg", style: "display:none" });
+  const bt = h("button", { class: "btn", type: "submit" }, "Se connecter");
+  const entrer = async ev => { ev.preventDefault(); err.textContent = ""; info.style.display = "none";
+    if (!em.value.trim() || !pw.value) { err.textContent = "Saisissez votre adresse e-mail et votre mot de passe."; return; }
+    bt.disabled = true; bt.textContent = "Connexion…";
+    try { await ACF.fb.signIn(em.value, pw.value); sessionStorage.removeItem("acf:session"); sessionStorage.removeItem("acf:struct"); pw.value = ""; if (location.hash === "#/accueil") route(); else location.hash = "#/accueil"; }
+    catch (e) { err.textContent = ACF.fb.erreur(e); bt.disabled = false; bt.textContent = "Se connecter"; } };
+  const oubli = async ev => { ev.preventDefault(); err.textContent = "";
+    if (!em.value.trim()) { err.textContent = "Saisissez d'abord votre adresse e-mail ci-dessus."; em.focus(); return; }
+    try { await ACF.fb.reset(em.value); } catch (e) { if (e && (e.code === "auth/invalid-email" || e.code === "auth/network-request-failed")) { err.textContent = ACF.fb.erreur(e); return; } }
+    info.textContent = "Si cette adresse correspond à un compte, un message vient d'être envoyé pour choisir un nouveau mot de passe. Pensez à regarder dans les courriers indésirables."; info.style.display = ""; };
   $app.replaceChildren(h("div", { class: "top" }, h("img", { class: "lg", src: "img/logo-blanc.png", alt: "FEEBF" }),
     h("div", { class: "marque" }, S.app.nom, h("small", null, S.app.devise)), h("div", { class: "sp" }),
     h("button", { class: "btn-aide", onclick: aide, "aria-label": "Aide" }, "?")),
     h("div", { class: "wrap" }, h("div", { class: "fond" }, h("img", { src: "img/batiment-l.webp", alt: "" }),
       h("div", { class: "log" }, h("img", { class: "logo-t", src: "img/logo-turquoise.png", alt: "" }),
         h("h1", { html: "Bienvenue sur<br>l'" + S.app.nom }), h("div", { class: "devise" }, S.app.devise),
-        h("div", { class: "sous" }, "Connectez-vous pour accéder à votre espace"),
-        h("label", null, "Votre adresse e-mail"), email,
-        h("label", null, "Votre mot de passe"), h("input", { class: "champ-i", type: "password", placeholder: "démonstration : mot de passe non demandé", disabled: true }),
-        h("button", { class: "btn", onclick: async () => { const u = (await st.list("users")).find(x => x.email === email.value.trim()); u ? entrer(u) : toast("Compte inconnu en démonstration"); } }, "Se connecter"),
-        h("div", { class: "profils" }, h("small", null, "Démonstration : entrer directement comme"),
-          prenoms.map(u => h("button", { class: "btn sec petit", onclick: () => entrer(u) }, S.roles[u.role].nom))),
+        h("div", { class: "sous" }, "Connexion à l'outil"),
+        h("form", { class: "carte-ident", onsubmit: entrer }, em, pw, err, bt, h("a", { class: "lien", href: "#", onclick: oubli, style: "display:block;margin-top:10px" }, "Mot de passe oublié ?"), info),
+        h("div", { class: "sous", style: "margin-top:18px" }, "Ou essayez la démonstration (Église fictive, données inventées)"),
+        h("div", { class: "profils-gros" }, prenoms.map(u => h("button", { class: "btn", type: "button", onclick: () => entrerDemo(u) }, S.roles[u.role].nom))),
         h("div", { class: "signa" }, S.app.comite + " · " + S.app.federation))),
-      h("div", { class: "version" }, "Aperçu de démonstration · données fictives")));
+      h("div", { class: "version" }, "outil v" + S.app.version)));
+}
+function vueSansDroits(s, texte) {
+  $app.replaceChildren(entete(), h("div", { class: "fiche" }, h("h2", { class: "t" }, "Votre compte n'a pas encore de droits"),
+    h("div", { class: "carte" }, h("p", null, texte || ("Vous êtes bien connecté·e avec " + (s.email || "votre adresse") + ", mais l'administrateur ne vous a pas encore ouvert l'accès à l'outil. Écrivez-lui pour qu'il règle vos droits.")),
+      h("p", null, h("button", { class: "btn", onclick: async () => { await ACF.fb.signOut(); location.hash = "#/login"; } }, "Se déconnecter")))));
+}
+async function vueEglises() {
+  const L = (await st.list("structures")).sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+  $app.replaceChildren(entete(), menu("eglises"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Quelle Église accompagnée ?"),
+    L.length ? h("div", { class: "accgrid" }, L.map(x => h("a", { class: "acc", href: "#/accueil", onclick: () => sessionStorage.setItem("acf:struct", x.id) }, h("span", { class: "ico" }, "⛪"), h("b", null, x.nom), h("span", { class: "d" }, x.adresse || ""))))
+      : h("div", { class: "carte" }, h("p", null, "Aucune Église n'est encore enregistrée."), droit("administration") ? h("p", null, h("a", { class: "btn petit", href: "#/admin" }, "Créer une Église dans l'administration")) : h("p", null, "Demandez à l'administrateur d'en créer une.")), piedVersion()));
 }
 
 /* ---------- moteur de formulaires ---------- */
@@ -157,11 +178,11 @@ const css_etapes = document.createElement("style"); css_etapes.textContent = ".e
 async function vueFiche(sid, token) {
   structure = await st.get("structures", sid);
   if (!structure) { $app.replaceChildren(entete(), h("div", { class: "fiche" }, h("h2", { class: "t" }, "Lien introuvable"), h("p", null, "Ce lien ne correspond à aucune Église. Demandez-le à votre responsable."))); return; }
-  const exist = token ? (await st.find("fiches", f => f.token === token))[0] : null;
+  const exist = token ? await st.byToken("fiches", token, sid) : null;
   if (token && !exist) { $app.replaceChildren(entete(), h("div", { class: "fiche" }, h("h2", { class: "t" }, "Lien personnel introuvable"))); return; }
   const f = formulaire("fiche_individuelle", exist ? exist.reponses : null, async r => {
     const nom = (r.prenom + " " + r.nom).trim();
-    const obj = exist ? Object.assign({}, exist, { reponses: r, modifieLe: new Date().toISOString() }) : { id: "f" + st.uid(), structure: sid, token: st.uid() + st.uid(), reponses: r, le: new Date().toISOString() };
+    const obj = exist ? Object.assign({}, exist, { reponses: r, modifieLe: new Date().toISOString() }) : (tk => ({ id: tk, structure: sid, token: tk, reponses: r, le: new Date().toISOString() }))(st.token());
     await st.put("fiches", obj, exist ? nom + " (lien personnel)" : nom); merci(obj, !!exist);
   }, exist ? "Enregistrer mes corrections" : "Envoyer ma fiche");
   $app.replaceChildren(entete(), h("div", { class: "fiche" }, h("div", { class: "hero court" }, h("img", { src: "img/accueil-l.webp", alt: "" }),
@@ -185,7 +206,7 @@ function alertes(fiches) { const A = [], vus = {};
 
 /* ---------- suivi ---------- */
 async function vueSuivi() {
-  const fiches = (await st.find("fiches", f => f.structure === structure.id)).sort((a, b) => b.le.localeCompare(a.le));
+  const fiches = (await st.find("fiches", f => f.structure === structure.id, structure.id)).sort((a, b) => b.le.localeCompare(a.le));
   const att = structure.attendues, pct = Math.round(fiches.length / att * 100), obj = structure.objectifPct, al = alertes(fiches);
   const lienFiche = baseUrl() + "#/f/" + structure.id;
   const msg = S.messageRelance.replace("{lien}", lienFiche).replace("{recues}", fiches.length).replace("{attendues}", att).replace("{objectif}", obj);
@@ -224,7 +245,7 @@ function graphConfig(q, c) {
       animation: false, maintainAspectRatio: !horiz } } };
 }
 async function vueResultats() {
-  const fiches = await st.find("fiches", f => f.structure === structure.id); const grafs = [];
+  const fiches = await st.find("fiches", f => f.structure === structure.id, structure.id); const grafs = [];
   $app.replaceChildren(entete(), menu("resultats"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Résultats graphiques"),
     h("p", { class: "avert" }, "« Tendance » : répartition à interpréter. « Résultat » : simple décompte. Basé sur " + fiches.length + " fiches reçues sur " + structure.attendues + " attendues."),
     h("div", { class: "carte", style: "display:flex;gap:10px;flex-wrap:wrap" }, h("button", { class: "btn petit vert", onclick: () => exporter(fiches) }, "Exporter les réponses brutes (Excel)"),
@@ -254,42 +275,132 @@ async function vueEglise() {
 
 /* ---------- administration ---------- */
 async function vueAdmin() {
-  const users = await st.find("users", u => u.structure === structure.id);
-  const nom = h("input", { class: "champ-i", placeholder: "Nom" }), mail = h("input", { class: "champ-i", type: "email", placeholder: "Adresse e-mail" }), role = h("select", { class: "champ-i" }, Object.entries(S.roles).map(r => h("option", { value: r[0] }, r[1].nom)));
-  $app.replaceChildren(entete(), menu("admin"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Administration"),
-    h("h3", { class: "t" }, "Comptes et droits"), h("div", { class: "carte", style: "overflow:auto" }, h("table", { class: "liste" }, h("tr", null, h("th", null, "Nom"), h("th", null, "E-mail"), h("th", null, "Rôle"), h("th", { class: "cache" }, "Droits")),
-      users.map(u => h("tr", null, h("td", null, u.nom), h("td", null, u.email), h("td", null, S.roles[u.role].nom), h("td", { class: "cache" }, S.roles[u.role].droits.join(", ")))))),
-    h("h3", { class: "t" }, "Ajouter un compte"), h("div", { class: "carte" }, h("div", { class: "q" }, nom), h("div", { class: "q" }, mail), h("div", { class: "q" }, role),
-      h("button", { class: "btn petit", onclick: async () => { if (!nom.value || !mail.value) return toast("Nom et e-mail requis"); await st.put("users", { id: "u" + st.uid(), nom: nom.value, email: mail.value, role: role.value, structure: structure.id }); toast("Compte ajouté (démo)"); vueAdmin(); } }, "Ajouter"),
-      h("p", { class: "aide" }, "En mode démo, aucune invitation n'est envoyée. Avec Firebase, la personne recevra un lien pour choisir son mot de passe.")),
+  const reel = st.mode === "fb", adm = session.role === "admin", sts = reel ? (await st.list("structures")).sort((a, b) => a.nom.localeCompare(b.nom, "fr")) : [];
+  const users = reel ? await st.list("users") : await st.find("users", u => u.structure === structure.id);
+  const I = ph => h("input", { class: "champ-i", placeholder: ph });
+  const nom = I(reel ? "Nom" : "Nom"), prenom = I("Prénom"), mail = h("input", { class: "champ-i", type: "email", placeholder: "Adresse e-mail" }), role = h("select", { class: "champ-i" }, Object.entries(S.roles).map(r => h("option", { value: r[0] }, r[1].nom)));
+  const egl = h("select", { class: "champ-i" }, sts.map(x => h("option", { value: x.id }, x.nom)));
+  const sNom = I("Nom de l'Église (ex. Centre Chrétien Biscarrosse – Église Évangélique Baptiste)"), sId = I("Identifiant court, sans espace (ex. biscarrosse)"), sAdr = I("Adresse"), sAtt = h("input", { class: "champ-i", type: "number", placeholder: "Nombre de fiches attendues (membres)" });
+  const ligneUsers = reel
+    ? users.map(u => h("tr", null, h("td", null, ((u.prenom || "") + " " + (u.nom || "")).trim()), h("td", null, u.email || u.id), h("td", null, (S.roles[u.role] || {}).nom || u.role), h("td", { class: "cache" }, (u.structures || []).join(", ")),
+        h("td", null, u.id === session.id ? "" : h("button", { class: "btn petit sec", onclick: async () => { if (confirm("Retirer les droits de " + (u.email || u.id) + " ? (Pour supprimer aussi son compte, utilisez la console Firebase.)")) { await st.remove("users", u.id); vueAdmin(); } } }, "Retirer"))))
+    : users.map(u => h("tr", null, h("td", null, u.nom), h("td", null, u.email), h("td", null, S.roles[u.role].nom), h("td", { class: "cache" }, S.roles[u.role].droits.join(", "))));
+  const blocUser = reel
+    ? h("div", { class: "carte" }, h("div", { class: "q" }, prenom), h("div", { class: "q" }, nom), h("div", { class: "q" }, mail), h("div", { class: "q" }, role), h("div", { class: "q" }, h("label", null, "Église (pour un responsable d'Église)"), egl),
+        h("button", { class: "btn petit", onclick: async () => { const e = mail.value.trim().toLowerCase(); if (!prenom.value.trim() || !nom.value.trim() || !/^\S+@\S+\.\S+$/.test(e)) return toast("Prénom, nom et adresse e-mail valide requis");
+          const o = { id: e, email: e, prenom: prenom.value.trim(), nom: nom.value.trim(), role: role.value }; if (role.value === "responsable") { if (!egl.value) return toast("Choisissez l'Église"); o.structures = [egl.value]; }
+          await st.put("users", o); toast("Droits enregistrés"); vueAdmin(); } }, "Enregistrer les droits"),
+        h("p", { class: "aide" }, "Ici, vous réglez les droits. Le compte lui-même (adresse e-mail et mot de passe provisoire) se crée dans la console Firebase, rubrique Authentication. Ensuite, la personne choisit son mot de passe grâce au lien reçu par e-mail."))
+    : h("div", { class: "carte" }, h("div", { class: "q" }, nom), h("div", { class: "q" }, mail), h("div", { class: "q" }, role),
+        h("button", { class: "btn petit", onclick: async () => { if (!nom.value || !mail.value) return toast("Nom et e-mail requis"); await st.put("users", { id: "u" + st.uid(), nom: nom.value, email: mail.value, role: role.value, structure: structure.id }); toast("Compte ajouté (démo)"); vueAdmin(); } }, "Ajouter"),
+        h("p", { class: "aide" }, "En mode démo, aucune invitation n'est envoyée."));
+  /* Ajout de plusieurs personnes d'un coup : la liste est collée ici, jamais écrite dans le code (dépôt public). */
+  const lot = h("textarea", { class: "champ-i", rows: 9, placeholder: "Une personne par ligne :\nPrénom ; Nom ; adresse e-mail ; rôle ; identifiant de l'Église (responsable seulement)\nRôles possibles : admin, equipe, responsable" });
+  const apercu = h("div", null); let pret = [];
+  const lireLot = () => {
+    const vus = new Set(), noms = { admin: "admin", equipe: "equipe", "équipe": "equipe", responsable: "responsable" };
+    return lot.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+      const c = l.split(/\s*[;\t]\s*/), o = { prenom: (c[0] || "").trim(), nom: (c[1] || "").trim(), email: (c[2] || "").trim().toLowerCase(), role: noms[(c[3] || "equipe").trim().toLowerCase()], eglise: (c[4] || "").trim().toLowerCase() };
+      o.id = o.email; let err = "";
+      if (!o.prenom || !o.nom) err = "prénom ou nom manquant"; else if (!/^\S+@\S+\.\S+$/.test(o.email)) err = "adresse e-mail non valide";
+      else if (!o.role) err = "rôle inconnu (admin, equipe ou responsable)"; else if (vus.has(o.email)) err = "adresse en double dans la liste";
+      else if (o.email === session.id) err = "c'est votre compte : il n'est pas modifié ici";
+      else if (o.role === "responsable" && !sts.some(x => x.id === o.eglise)) err = "Église introuvable (" + (o.eglise || "non précisée") + ")";
+      vus.add(o.email); o.err = err; o.deja = users.some(u => u.id === o.email); return o; });
+  };
+  const blocLot = reel ? h("div", { class: "carte" }, h("div", { class: "q" }, lot),
+    h("button", { class: "btn petit sec", onclick: () => { pret = lireLot(); const ok = pret.filter(p => !p.err);
+      apercu.replaceChildren(pret.length ? h("div", null, h("table", { class: "liste" }, h("tr", null, h("th", null, "Prénom Nom"), h("th", null, "E-mail"), h("th", null, "Rôle"), h("th", null, "Église"), h("th", null, "État")),
+        pret.map(p => h("tr", null, h("td", null, p.prenom + " " + p.nom), h("td", null, p.email), h("td", null, p.role ? S.roles[p.role].nom : "?"), h("td", null, p.role === "responsable" ? p.eglise : ""), h("td", { style: p.err ? "color:#b3261e" : "" }, p.err || (p.deja ? "Déjà présente : mise à jour" : "Nouvelle"))))),
+        h("button", { class: "btn petit", disabled: !ok.length, onclick: async () => { for (const p of ok) { const o = { id: p.id, email: p.email, prenom: p.prenom, nom: p.nom, role: p.role }; if (p.role === "responsable") o.structures = [p.eglise]; await st.put("users", o); } toast(ok.length + " personne(s) enregistrée(s)"); vueAdmin(); } }, "Enregistrer " + ok.length + " personne(s)" + (ok.length < pret.length ? " (les lignes en erreur sont ignorées)" : ""))) : h("p", null, "Rien à vérifier : la liste est vide.")); } }, "Vérifier la liste"),
+    apercu, h("p", { class: "aide" }, "Rien n'est enregistré avant que vous cliquiez sur « Enregistrer ». Cet outil ne crée pas les comptes de connexion (console Firebase) : il règle seulement les droits.")) : null;
+  const blocEglises = reel && adm ? [h("h3", { class: "t" }, "Églises accompagnées"),
+    h("div", { class: "carte", style: "overflow:auto" }, sts.length ? h("table", { class: "liste" }, h("tr", null, h("th", null, "Église"), h("th", null, "Identifiant"), h("th", null, "Attendues"), h("th", null, "Collecte"), h("th", null, "Lien des membres")),
+      sts.map(x => { const lien = baseUrl() + "#/f/" + x.id; return h("tr", null, h("td", null, x.nom), h("td", null, x.id), h("td", null, x.attendues || ""),
+        h("td", null, h("button", { class: "btn petit sec", onclick: async () => { x.ouverte = x.ouverte === false; await st.put("structures", x); vueAdmin(); } }, x.ouverte === false ? "Fermée · rouvrir" : "Ouverte · fermer")),
+        h("td", null, h("button", { class: "btn petit sec", onclick: () => copier(lien, "Lien copié !") }, "Copier le lien"))); })) : h("p", null, "Aucune Église pour l'instant.")),
+    h("h3", { class: "t" }, "Créer une Église"), h("div", { class: "carte" }, h("div", { class: "q" }, sNom), h("div", { class: "q" }, sId), h("div", { class: "q" }, sAdr), h("div", { class: "q" }, sAtt),
+      h("button", { class: "btn petit", onclick: async () => { const id = sId.value.trim().toLowerCase();
+        if (!sNom.value.trim() || !/^[a-z0-9-]{3,30}$/.test(id)) return toast("Nom requis, et identifiant de 3 à 30 lettres minuscules, chiffres ou tirets");
+        if (sts.some(x => x.id === id)) return toast("Cet identifiant existe déjà");
+        await st.put("structures", { id, nom: sNom.value.trim(), adresse: sAdr.value.trim(), feebf: true, attendues: Math.max(0, +sAtt.value || 0), objectifPct: S.participation.objectifPct, ouverte: true, plan: [], planValideLe: new Date().toISOString().slice(0, 10), creeLe: new Date().toISOString() });
+        toast("Église créée"); vueAdmin(); } }, "Créer l'Église"),
+      h("p", { class: "aide" }, "Les données de cette Église seront réelles : elles ne se mélangent jamais avec la démonstration."))] : [];
+  $app.replaceChildren(entete(), menu("admin"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Administration"), blocEglises,
+    h("h3", { class: "t" }, "Comptes et droits"), h("div", { class: "carte", style: "overflow:auto" }, h("table", { class: "liste" }, h("tr", null, h("th", null, "Nom"), h("th", null, "E-mail"), h("th", null, "Rôle"), h("th", { class: "cache" }, reel ? "Église" : "Droits"), reel ? h("th", null, "") : null), ligneUsers)),
+    reel ? [h("h3", { class: "t" }, "Ajouter plusieurs personnes d'un coup"), blocLot] : null,
+    h("h3", { class: "t" }, reel ? "Donner des droits à une personne" : "Ajouter un compte"), blocUser,
     h("h3", { class: "t" }, "Traces des corrections"), h("div", { class: "carte", id: "trace", style: "overflow:auto" }),
-    h("h3", { class: "t" }, "Démonstration"), h("div", { class: "carte" }, h("p", null, "Remet les données fictives de l'Église du CHEMIN à zéro."), h("button", { class: "btn petit sec", onclick: async () => { await st.reset(); location.hash = "#/login"; location.reload(); } }, "Réinitialiser la démo")), piedVersion()));
-  const tr = (await st.list("audit")).slice(-8).reverse(), fiches = await st.list("fiches");
+    st.mode === "demo" ? [h("h3", { class: "t" }, "Démonstration"), h("div", { class: "carte" }, h("p", null, "Remet les données fictives de l'Église du CHEMIN à zéro."), h("button", { class: "btn petit sec", onclick: async () => { await st.reset(); sessionStorage.removeItem("acf:session"); location.hash = "#/login"; location.reload(); } }, "Réinitialiser la démo"))] : null, piedVersion()));
+  const sid = structure ? structure.id : undefined, tr = (await st.find("audit", () => true, sid)).sort((a, b) => String(b.le).localeCompare(String(a.le))).slice(0, 8), fiches = await st.find("fiches", () => true, sid);
   document.getElementById("trace").append(tr.length ? h("table", { class: "liste" }, h("tr", null, h("th", null, "Quand"), h("th", null, "Fiche"), h("th", null, "Champ"), h("th", null, "Avant → après"), h("th", null, "Par")),
     tr.map(t => { const f = fiches.find(x => x.id === t.fiche); return h("tr", null, h("td", null, new Date(t.le).toLocaleString("fr-FR")), h("td", null, f ? f.reponses.prenom + " " + f.reponses.nom : ""), h("td", null, t.champ), h("td", null, JSON.stringify(t.avant) + " → " + JSON.stringify(t.apres)), h("td", null, t.par)); })) : h("p", null, "Aucune correction pour l'instant."));
+}
+
+/* ---------- installation sur l'appareil et mises à jour ---------- */
+let invite = null; addEventListener("beforeinstallprompt", e => { e.preventDefault(); invite = e; });
+const estInstallee = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+function plateforme() { const u = navigator.userAgent; if (/android/i.test(u)) return "android"; if (/iphone|ipad|ipod/i.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return "ios"; if (/Macintosh/.test(u)) return "mac"; if (/Windows|CrOS|Linux/.test(u)) return "windows"; return "autre"; }
+function installer() {
+  const I = S.installation, mon = plateforme(), fermer = () => { v.remove(); d.remove(); }, v = h("div", { class: "voile2", onclick: fermer });
+  const d = h("div", { class: "drawer" }, h("h3", null, "Installer l'appli"), h("p", null, I.intro),
+    invite ? h("p", null, h("button", { class: "btn vert", onclick: async () => { invite.prompt(); await invite.userChoice; invite = null; fermer(); } }, "Installer maintenant")) : null,
+    I.plateformes.slice().sort((a, b) => (b.id === mon) - (a.id === mon)).map(pf => h("details", { open: pf.id === mon }, h("summary", null, pf.titre + (pf.id === mon ? "  ← votre appareil" : "")),
+      h("ol", null, pf.etapes.map(e => h("li", null, e))), pf.note ? h("p", { class: "fl" }, pf.note) : null)),
+    h("h3", { style: "margin-top:20px" }, I.maj.titre), h("p", null, I.maj.texte),
+    h("details", null, h("summary", null, I.maj.cacheTitre), h("ul", null, I.maj.cache.map(e => h("li", null, e))), h("p", { class: "fl" }, I.maj.precaution), h("p", { class: "fl" }, h("b", null, I.maj.exigence))),
+    h("p", null, h("button", { class: "btn petit", onclick: fermer }, "Fermer")));
+  document.body.append(v, d);
+}
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  const avait = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js").catch(() => { });
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!avait || document.querySelector(".maj-ban")) return;
+    document.body.append(h("div", { class: "maj-ban", role: "status" }, h("span", null, "Une nouvelle version de l'appli est disponible."), h("button", { class: "btn petit", onclick: () => location.reload() }, "Actualiser"))); });
 }
 
 /* ---------- accueil ---------- */
 async function vueAccueil() {
   const R = S.aide.bulles.filter(b => b.rub && droit(b.droit));
   $app.replaceChildren(entete(), menu("accueil"), h("div", { class: "wrap" },
-    h("div", { class: "hero court acc-hero" }, h("img", { src: "img/accueil-l.webp", alt: "" }), h("div", { class: "txt" }, h("div", { class: "sur" }, structure.nom), h("h1", null, "Bonjour " + session.nom.split(" ")[0] + " !"), h("p", null, S.roles[session.role].nom + " · " + S.app.nom))),
+    h("div", { class: "hero court acc-hero" }, h("img", { src: "img/accueil-l.webp", alt: "" }), h("div", { class: "txt" }, h("div", { class: "sur" }, structure.nom), h("h1", null, (S.roles[session.role].salutation || "Bonjour !").replace("{prenom}", session.nom.split(" ")[0])), h("p", null, S.roles[session.role].nom + " · " + S.app.nom))),
     h("h2", { class: "t" }, "Où voulez-vous aller ?"),
     h("div", { class: "accgrid" }, R.map(b => h("a", { class: "acc", href: "#/" + b.rub }, h("span", { class: "ico" }, b.icone), h("b", null, b.titre), h("span", { class: "d" }, b.texte)))),
-    h("div", { class: "carte", style: "margin-top:18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap" }, h("span", null, "Envie de revoir les explications ?"), h("button", { class: "btn petit sec", onclick: () => visite(true) }, "Revoir la visite guidée")),
+    h("div", { class: "carte", id: "carte-installer", style: "margin-top:18px" }, h("h3", { class: "t", style: "margin-top:0" }, "📲 Installer l'appli sur mon appareil"),
+      h("p", null, estInstallee() ? "L'appli est déjà installée sur cet appareil. Voici tout de même la marche à suivre pour les autres appareils, et pour les mises à jour." : S.installation.intro),
+      h("p", { style: "display:flex;gap:10px;flex-wrap:wrap" }, h("button", { class: "btn petit", onclick: installer }, "Marche à suivre selon mon appareil"), invite ? h("button", { class: "btn petit vert", onclick: async () => { invite.prompt(); await invite.userChoice; invite = null; vueAccueil(); } }, "Installer maintenant") : null)),
+    h("div", { class: "carte", style: "margin-top:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap" }, h("span", null, "Envie de revoir les explications ?"), h("button", { class: "btn petit sec", onclick: () => visite(true) }, "Revoir la visite guidée"),
+      st.mode === "demo" ? [h("span", { style: "flex:1" }), h("button", { class: "btn petit sec", title: "Efface les fiches ajoutées sur cet appareil et recrée l'Église fictive", onclick: async () => { if (confirm("Remettre la démonstration à zéro sur cet appareil ? Les fiches que vous avez ajoutées seront effacées.")) { await st.reset(); sessionStorage.removeItem("acf:session"); location.hash = "#/login"; location.reload(); } } }, "Remettre la démonstration à zéro")] : null),
     piedVersion()));
   visite();
 }
 
 /* ---------- routeur ---------- */
 async function route() {
-  await ACF.seed();
-  const p = location.hash.replace(/^#\/?/, "").split("/"); const sid = sessionStorage.getItem("acf:session");
-  session = sid ? await st.get("users", sid) : null; structure = null;
-  if (p[0] === "f") return vueFiche(p[1] || S.demo.structure.id, p[2]);
-  if (p[0] === "s") return ACF.p2.publique(p[1] || S.demo.structure.id, +p[2], p[3]);
+  const p = location.hash.replace(/^#\/?/, "").split("/");
+  if (p[0] === "f" || p[0] === "s") {                  // pages publiques (membres) : la démonstration reste dans le navigateur, les vraies Églises vont dans la base
+    const sid = p[1] || S.demo.structure.id, dem = sid === S.demo.structure.id;
+    if (dem) { st.use("demo"); await ACF.seed(); }
+    else { st.use("fb"); if (!ACF.fb.init()) { $app.replaceChildren(entete(), h("div", { class: "fiche" }, h("h2", { class: "t" }, "Connexion impossible"), h("p", null, "Vérifiez votre connexion Internet puis rechargez la page."))); return; } }
+    session = null; structure = null;
+    return p[0] === "f" ? vueFiche(sid, p[2]) : ACF.p2.publique(sid, +p[2], p[3]);
+  }
+  const dsid = sessionStorage.getItem("acf:session");
+  if (dsid) { st.use("demo"); await ACF.seed(); session = await st.get("users", dsid); if (session) session.mode = "demo"; }
+  else { st.use("fb"); session = await ACF.fb.session(); }
+  structure = null;
+  if (session && session.sansDroits) return vueSansDroits(session);
   if (!p[0] || p[0] === "login" || !session) { if (p[0] && p[0] !== "login") location.hash = "#/login"; return vueConnexion(); }
-  structure = await st.get("structures", session.structure);
+  const sid = session.mode === "demo" ? session.structure : session.role === "responsable" ? (session.structures || [])[0] : sessionStorage.getItem("acf:struct");
+  structure = sid ? await st.get("structures", sid) : null;
+  if (!structure && sid && session.mode !== "demo") sessionStorage.removeItem("acf:struct");
+  session.structure = structure ? structure.id : null;
+  if (p[0] === "eglises" && session.mode === "fb" && session.role !== "responsable") return vueEglises();
+  if (!structure) {
+    if (session.role === "responsable") return vueSansDroits(session, "Aucune Église ne vous est encore attribuée. Écrivez à l'administrateur.");
+    if (p[0] === "admin" && droit("administration")) return vueAdmin();
+    location.hash = "#/eglises"; return;
+  }
   const need = { suivi: "suivi_fiches", resultats: "analyse", eglise: "fiche_eglise", admin: "administration", phase2: "suivi_phase2" };
   if (need[p[0]] && !droit(need[p[0]])) { toast("Cette rubrique n'est pas dans vos droits"); return location.hash = "#/accueil"; }
   if (p[0] === "phase2") return ACF.p2.vue(p[1], +p[2]);
