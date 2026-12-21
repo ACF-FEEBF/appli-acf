@@ -167,3 +167,15 @@ textarea.champ-i{min-height:110px;resize:vertical}
 .champ-i{background:#fff;border-color:#8F8266}
 .chaud{border:2px solid rgba(35,27,102,.25)}
 .fiche .carte,.fiche .lignegr{border-color:#8F8266}
+
+.chantier{background:#FFF1C9;border:3px dashed #B7791F;border-radius:16px;padding:14px 18px;margin:10px 0 14px;font-size:1.05rem;color:#5A3A00}
+@media print{
+ body{background:#fff!important}
+ .top{background:#fff!important;color:#231B66!important;box-shadow:none!important;border:0!important;border-bottom:2px solid #F59E42!important;border-radius:0!important;padding:6px 0!important}
+ .top *{color:#231B66!important;background:none!important;box-shadow:none!important}
+ .top img.lg{content:url(../img/logo-turquoise.png)}
+ .nav,.btn,.btn-aide,.aplus,.version,.toast,.voile2,.drawer,.chantier{display:none!important}
+ .carte,.graf,.ech{box-shadow:none!important;border:1px solid #999!important;break-inside:avoid}
+ .kpi,.hero{background:#fff!important;color:#000!important;box-shadow:none!important;border:1px solid #999}
+ .hero img{display:none}
+}

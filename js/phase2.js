@@ -74,7 +74,7 @@ async function vue(p1, p2) {
   const resp = get("resp", sel), acf = get("acf", sel);
   const obs = resp ? plan.map(t => [t, resp.reponses.actions[t]]).filter(x => x[1] && (x[1].obstacle || x[1].aide)) : [];
 
-  $app.replaceChildren(A.entete(), A.menu("phase2"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Suivi de la phase 2"),
+  $app.replaceChildren(A.entete(), A.menu("phase2"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Suivi de la phase 2"), h("div", { class: "chantier" }, h("b", null, "Page en construction"), " — à travailler, compléter et valider par l'équipe de l'AcF. Les textes, questions et échéances ci-dessous sont une base de départ, et les données sont fictives."), 
     h("p", { class: "avert" }, "La phase 2 commence le jour où l'Église valide son plan d'action. Les échéances sont calculées à partir de cette date."),
     h("div", { class: "carte" }, h("b", null, "Plan d'action validé le : "), h("input", { class: "champ-i", style: "max-width:220px;display:inline-block", type: "date", value: s.planValideLe, disabled: !A.droit("suivi_acf"), onchange: async e => { s.planValideLe = e.target.value; await st.put("structures", s); A.toast("Date enregistrée"); vue(); } }),
       h("span", { class: "fl", style: "margin-left:10px" }, "Échéances de suivi : " + E.join(", ") + " mois")),
@@ -98,7 +98,7 @@ async function vueForm(kind, mois, s) {
   const mid = kind === "resp" ? "suivi_responsable" : "suivi_acf", M = A.modele(mid);
   const ex = (await st.find("suivi_rep", r => r.structure === s.id && r.mois === mois && r.kind === kind))[0];
   const f = A.formulaire(mid, ex ? ex.reponses : null, async r => { await st.put("suivi_rep", { id: ex ? ex.id : "r" + st.uid(), structure: s.id, mois, kind, reponses: r, le: new Date().toISOString(), v: M.version }); A.toast("Enregistré"); location.hash = "#/phase2/" + mois; }, "Enregistrer");
-  $app.replaceChildren(A.entete(), A.menu("phase2"), h("div", { class: "wrap" }, h("h2", { class: "t" }, M.titre + " — " + mois + " mois"), M.intro ? h("p", { class: "avert" }, M.intro) : null, f, A.piedVersion()));
+  $app.replaceChildren(A.entete(), A.menu("phase2"), h("div", { class: "wrap" }, h("div", { class: "chantier" }, h("b", null, "Page en construction"), " — à travailler et à valider par l'équipe de l'AcF."), h("h2", { class: "t" }, M.titre + " — " + mois + " mois"), M.intro ? h("p", { class: "avert" }, M.intro) : null, f, A.piedVersion()));
 }
 
 async function publique(sid, mois, token) {

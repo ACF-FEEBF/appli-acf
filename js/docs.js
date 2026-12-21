@@ -15,15 +15,14 @@ ACF.docs = (function () {
     const api = A(), st = api.structure, F = await fiches(), { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit: "mm", format: "a4", compress: true }); doc.setProperties({ title: "Résultats graphiques - " + st.nom, author: AUTEUR, creator: AUTEUR, subject: S.app.nom });
     const blanc = await imgData("img/logo-blanc.png"), turq = await imgData("img/logo-turquoise.png"), W = 210;
-    // page de garde : logo + devise accolés dans le bandeau
-    doc.setFillColor(...NUIT); doc.rect(0, 0, W, 100, "F"); doc.setFillColor(245, 158, 66); doc.rect(0, 100, W, 1.6, "F");
-    doc.addImage(blanc, "PNG", W / 2 - 17, 22, 34, 34);
-    doc.setDrawColor(150, 145, 200); doc.setLineWidth(0.3); doc.line(W / 2 - 55, 66, W / 2 + 55, 66);
-    doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bolditalic"); doc.setFontSize(15); doc.text(S.app.devise, W / 2, 76, { align: "center" });
-    doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(255, 211, 110); doc.text(S.app.nom, W / 2, 88, { align: "center" });
-    doc.setTextColor(...NUIT); doc.setFontSize(30); doc.text("Résultats graphiques", W / 2, 135, { align: "center" });
-    doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.setTextColor(...GRIS); doc.text(st.nom, W / 2, 148, { align: "center" });
-    doc.setFont("helvetica", "normal"); doc.setFontSize(11); doc.text("Établi le " + dateFr() + " d'après " + F.length + " fiches reçues sur " + st.attendues + " attendues.", W / 2, 160, { align: "center" });
+    // page de garde économe en encre : fond blanc, logo turquoise + devise accolés, filet orange
+    doc.addImage(turq, "PNG", 20, 16, 22, 22);
+    doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.setTextColor(...NUIT); doc.text(S.app.nom, 46, 25);
+    doc.setFont("helvetica", "bolditalic"); doc.setFontSize(10); doc.setTextColor(...TEAL); doc.text(S.app.devise, 46, 32);
+    doc.setFillColor(245, 158, 66); doc.rect(20, 44, W - 40, 0.8, "F");
+    doc.setTextColor(...NUIT); doc.setFontSize(28); doc.text("Résultats graphiques", W / 2, 95, { align: "center" });
+    doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.setTextColor(...GRIS); doc.text(st.nom, W / 2, 108, { align: "center" });
+    doc.setFont("helvetica", "normal"); doc.setFontSize(11); doc.text("Établi le " + dateFr() + " d'après " + F.length + " fiches reçues sur " + st.attendues + " attendues.", W / 2, 120, { align: "center" });
     doc.setFontSize(8); doc.setTextColor(138, 132, 163); doc.text(S.app.comite + " · " + S.app.federation, W / 2, 285, { align: "center" });
     // graphiques, 2 par page
     const Q = api.questions("fiche_individuelle").filter(q => q.graph), tot = Math.ceil(Q.length / 2);
@@ -54,12 +53,13 @@ ACF.docs = (function () {
   }
   const pied = (txt) => { const d = D(); return new d.Footer({ children: [new d.Paragraph({ alignment: d.AlignmentType.RIGHT, children: [new d.TextRun({ text: txt + " · Confidentiel · Page ", size: 16, color: "8A84A3" }), new d.TextRun({ children: [d.PageNumber.CURRENT], size: 16, color: "8A84A3" })] })] }); };
   async function garde(titre, sous) {
-    const d = D(), logo = await imgBytes("img/logo-blanc.png"), nb = { style: d.BorderStyle.NONE, size: 0, color: "FFFFFF" };
-    return [new d.Table({ width: { size: 9638, type: d.WidthType.DXA }, columnWidths: [9638], rows: [new d.TableRow({ height: { value: 3600, rule: d.HeightRule.EXACT }, children: [new d.TableCell({ width: { size: 9638, type: d.WidthType.DXA }, verticalAlign: d.VerticalAlign.CENTER, borders: { top: nb, bottom: { style: d.BorderStyle.SINGLE, size: 18, color: "F59E42" }, left: nb, right: nb }, shading: { type: d.ShadingType.CLEAR, fill: "231B66", color: "auto" }, children: [
-      new d.Paragraph({ alignment: d.AlignmentType.CENTER, spacing: { after: 120 }, children: [new d.ImageRun({ type: "png", data: logo, transformation: { width: 90, height: 90 } })] }),
-      new d.Paragraph({ alignment: d.AlignmentType.CENTER, children: [new d.TextRun({ text: S.app.devise, italics: true, bold: true, color: "FFFFFF", size: 28 })] }),
-      new d.Paragraph({ alignment: d.AlignmentType.CENTER, spacing: { before: 60 }, children: [new d.TextRun({ text: S.app.nom, bold: true, color: "FFD36E", size: 20 })] })] })] })] }),
-    new d.Paragraph({ spacing: { before: 1000, after: 120 }, alignment: d.AlignmentType.CENTER, children: [new d.TextRun({ text: titre, bold: true, size: 56, color: "231B66", font: "Arial" })] }),
+    const d = D(), logo = await imgBytes("img/logo-turquoise.png"), nb = { style: d.BorderStyle.NONE, size: 0, color: "FFFFFF" };
+    return [new d.Table({ width: { size: 9638, type: d.WidthType.DXA }, columnWidths: [1300, 8338], rows: [new d.TableRow({ children: [
+      new d.TableCell({ width: { size: 1300, type: d.WidthType.DXA }, borders: { top: nb, bottom: { style: d.BorderStyle.SINGLE, size: 12, color: "F59E42" }, left: nb, right: nb }, children: [new d.Paragraph({ spacing: { after: 80 }, children: [new d.ImageRun({ type: "png", data: logo, transformation: { width: 60, height: 60 } })] })] }),
+      new d.TableCell({ width: { size: 8338, type: d.WidthType.DXA }, verticalAlign: d.VerticalAlign.CENTER, borders: { top: nb, bottom: { style: d.BorderStyle.SINGLE, size: 12, color: "F59E42" }, left: nb, right: nb }, children: [
+        new d.Paragraph({ children: [new d.TextRun({ text: S.app.nom, bold: true, color: "231B66", size: 30 })] }),
+        new d.Paragraph({ spacing: { after: 80 }, children: [new d.TextRun({ text: S.app.devise, italics: true, bold: true, color: "0A8F9C", size: 22 })] })] })] })] }),
+    new d.Paragraph({ spacing: { before: 1600, after: 120 }, alignment: d.AlignmentType.CENTER, children: [new d.TextRun({ text: titre, bold: true, size: 56, color: "231B66", font: "Arial" })] }),
     new d.Paragraph({ alignment: d.AlignmentType.CENTER, spacing: { after: 120 }, children: [new d.TextRun({ text: sous, bold: true, size: 32, color: "5E5873" })] }),
     new d.Paragraph({ alignment: d.AlignmentType.CENTER, children: [new d.TextRun({ text: "Établi le " + dateFr(), size: 22, color: "5E5873" })] }),
     new d.Paragraph({ children: [new d.PageBreak()] })];
@@ -78,7 +78,7 @@ ACF.docs = (function () {
     const d = D(), api = A(), st = api.structure, ex = await api.st.get("fiches_eglise", st.id);
     if (!ex) return api.toast("Remplissez d'abord la fiche Église");
     const M = api.modele("fiche_eglise"), rows = [];
-    M.sections.forEach(sec => { rows.push(new d.TableRow({ tableHeader: false, children: [cell(d, 9638, [para(d, sec.titre, { bold: true, color: "FFFFFF", size: 23 })], "3A2C91", 2)] }));
+    M.sections.forEach(sec => { rows.push(new d.TableRow({ tableHeader: false, children: [cell(d, 9638, [para(d, sec.titre, { bold: true, color: "231B66", size: 23 })], "E6E1F5", 2)] }));
       sec.questions.forEach(q => rows.push(new d.TableRow({ cantSplit: true, children: [cell(d, 3900, [para(d, q.label, { bold: true, color: "231B66" })].concat(q.aide ? [para(d, q.aide, { size: 17, color: "5E5873", italics: true })] : []), "F7F2FF"), cell(d, 5738, [para(d, valeur(ex.reponses, q) || "—")])] }))); });
     await construire("Fiche Église", st.nom, [new d.Paragraph({ spacing: { after: 160 }, children: [new d.TextRun({ text: "Fiche Église sur 2 colonnes", bold: true, size: 30, color: "231B66" })] }),
       new d.Table({ width: { size: 9638, type: d.WidthType.DXA }, columnWidths: [3900, 5738], rows })], "Fiche Église sur 2 colonnes - " + propre(st.nom), "Fiche Église - " + st.nom);
