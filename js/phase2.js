@@ -112,7 +112,7 @@ async function publique(sid, mois, token) {
     await st.put("suivi_rep", obj); const lien = A.baseUrl() + "#/s/" + sid + "/" + mois + "/" + obj.token;
     $app.replaceChildren(A.entete(), h("div", { class: "fiche" }, h("h2", { class: "t" }, ex ? "Corrections enregistrées" : "Merci, votre réponse est envoyée !"),
       h("div", { class: "carte" }, h("p", null, "Votre regard aide votre Église à avancer ensemble. Vous pouvez corriger vos réponses avec votre lien personnel. Gardez-le pour vous : il est secret."),
-        h("div", { class: "msg" }, lien), h("p", null, h("button", { class: "btn", onclick: () => A.copier(lien, "Lien copié !") }, "Copier mon lien personnel")))), A.piedVersion());
+        h("div", { class: "msg" }, lien), h("p", null, h("button", { class: "btn", onclick: () => A.copier(lien, "Lien copié !") }, A.ic("lien", "bi"), "Copier mon lien personnel")))), A.piedVersion());
   }, ex ? "Enregistrer mes corrections" : "Envoyer");
   $app.replaceChildren(A.entete(), h("div", { class: "fiche" }, h("div", { class: "hero court" }, h("img", { src: "img/accueil-l.webp", alt: "" }),
     h("div", { class: "txt" }, h("div", { class: "sur" }, s.nom + " · suivi à " + mois + " mois"), h("h1", null, ex ? "Corriger ma réponse" : M.titre), h("p", null, "Environ 5 minutes."))), M.intro ? h("p", { class: "avert" }, M.intro) : null, f), A.piedVersion());

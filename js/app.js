@@ -25,10 +25,11 @@ function entete(titreAide) {
     h("button", { class: "aplus", onclick: () => { tailleIdx = (tailleIdx + 1) % S.fiches.tailleTexte.length; localStorage.setItem("acf:taille", tailleIdx); document.documentElement.style.fontSize = S.fiches.tailleTexte[tailleIdx] + "%"; } }, "A+ Texte"),
     h("button", { class: "btn-aide", "aria-label": "Aide", onclick: aide }, "?"));
 }
+const ic = (n, c) => h("img", { class: c || "ic", src: "img/ic-" + n + ".png", alt: "", "aria-hidden": "true" });
 function menu(actif) {
-  const it = [["accueil", "🏠 Accueil", null], ["suivi", "Collecte (phase 1)", "suivi_fiches"], ["resultats", "Résultats", "analyse"], ["eglise", "Fiche Église", "fiche_eglise"], ["phase2", "Suivi (phase 2)", "suivi_phase2"], ["admin", "Administration", "administration"]].filter(x => !x[2] || droit(x[2]));
-  return h("div", { class: "nav" }, it.map(x => h("a", { href: "#/" + x[0], "data-rub": x[0], class: actif === x[0] ? "on" : "" }, x[1])), h("div", { class: "sp" }),
-    h("a", { href: "#/login", "data-rub": "deconnexion", onclick: async e => { e.preventDefault(); const reel = session && session.mode === "fb"; sessionStorage.removeItem("acf:session"); sessionStorage.removeItem("acf:struct"); if (reel) await ACF.fb.signOut(); location.hash = "#/login"; } }, "Se déconnecter"));
+  const it = [["accueil", "Accueil", null, "accueil"], ["suivi", "Collecte (phase 1)", "suivi_fiches", "collecte"], ["resultats", "Résultats", "analyse", "resultats"], ["eglise", "Fiche Église", "fiche_eglise", "eglise"], ["phase2", "Suivi (phase 2)", "suivi_phase2", "suivi"], ["admin", "Administration", "administration", "admin"]].filter(x => !x[2] || droit(x[2]));
+  return h("div", { class: "nav" }, it.map(x => h("a", { href: "#/" + x[0], "data-rub": x[0], class: actif === x[0] ? "on" : "" }, ic(x[3], "ni"), x[1])), h("div", { class: "sp" }),
+    h("a", { href: "#/login", "data-rub": "deconnexion", onclick: async e => { e.preventDefault(); const reel = session && session.mode === "fb"; sessionStorage.removeItem("acf:session"); sessionStorage.removeItem("acf:struct"); if (reel) await ACF.fb.signOut(); location.hash = "#/login"; } }, ic("deconnexion", "ni"), "Se déconnecter"));
 }
 function piedVersion() { return session && session.role === "admin" && st.mode === "fb" ? h("div", { class: "version" }, "outil v" + S.app.version + " · aide v" + S.app.versionAide) : h("div", { class: "version" }, " "); }
 function aide() {
@@ -107,7 +108,7 @@ function vueSansDroits(s, texte) {
 async function vueEglises() {
   const L = (await st.list("structures")).sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
   $app.replaceChildren(entete(), menu("eglises"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Quelle Église accompagnée ?"),
-    L.length ? h("div", { class: "accgrid" }, L.map(x => h("a", { class: "acc", href: "#/accueil", onclick: () => sessionStorage.setItem("acf:struct", x.id) }, h("span", { class: "ico" }, "⛪"), h("b", null, x.nom), h("span", { class: "d" }, x.adresse || ""))))
+    L.length ? h("div", { class: "accgrid" }, L.map(x => h("a", { class: "acc p-eglise", href: "#/accueil", onclick: () => sessionStorage.setItem("acf:struct", x.id) }, h("span", { class: "ico" }, ic("eglise", "ico-i")), h("b", null, x.nom), h("span", { class: "d" }, x.adresse || ""))))
       : h("div", { class: "carte" }, h("p", null, "Aucune Église n'est encore enregistrée."), droit("administration") ? h("p", null, h("a", { class: "btn petit", href: "#/admin" }, "Créer une Église dans l'administration")) : h("p", null, "Demandez à l'administrateur d'en créer une.")), piedVersion()));
 }
 
@@ -199,7 +200,7 @@ function merci(obj, corr) {
   const lien = baseUrl() + "#/f/" + obj.structure + "/" + obj.token;
   $app.replaceChildren(entete(), h("div", { class: "fiche" }, h("h2", { class: "t" }, corr ? "Corrections enregistrées" : "Merci, votre fiche est envoyée !"),
     h("div", { class: "carte" }, h("p", null, "Vous pouvez à tout moment corriger vos réponses avec votre lien personnel. Gardez-le pour vous : il est secret."),
-      h("div", { class: "msg" }, lien), h("p", null, h("button", { class: "btn", onclick: () => copier(lien, "Lien copié !") }, "Copier mon lien personnel")))), piedVersion());
+      h("div", { class: "msg" }, lien), h("p", null, h("button", { class: "btn", onclick: () => copier(lien, "Lien copié !") }, ic("lien", "bi"), "Copier mon lien personnel")))), piedVersion());
 }
 
 /* ---------- cohérence ---------- */
@@ -224,7 +225,7 @@ async function vueSuivi() {
     h("div", { class: "carte" }, h("b", null, "Objectif de participation : " + obj + " %"), h("div", { class: "jauge" }, h("i", { style: "width:" + Math.min(100, pct) + "%" }), h("div", { class: "obj", style: "left:" + obj + "%" })),
       pct >= obj ? h("span", { class: "badge ok" }, "Objectif atteint, bravo !") : h("span", { class: "badge alerte" }, "Encore " + (Math.ceil(att * obj / 100) - fiches.length) + " fiches pour atteindre l'objectif")),
     h("h3", { class: "t" }, "Relancer"), h("div", { class: "carte" }, h("p", null, "Message prêt à copier pour WhatsApp, SMS ou e-mail :"), h("div", { class: "msg" }, msg),
-      h("p", { style: "margin-top:12px;display:flex;gap:10px;flex-wrap:wrap" }, h("button", { class: "btn petit", onclick: () => copier(msg, "Message copié !") }, "Copier le message"), h("button", { class: "btn petit sec", onclick: () => copier(lienFiche, "Lien copié !") }, "Copier le lien de la fiche"))),
+      h("p", { style: "margin-top:12px;display:flex;gap:10px;flex-wrap:wrap" }, h("button", { class: "btn petit", onclick: () => copier(msg, "Message copié !") }, ic("copier", "bi"), "Copier le message"), h("button", { class: "btn petit sec", onclick: () => copier(lienFiche, "Lien copié !") }, ic("lien", "bi"), "Copier le lien de la fiche"))),
     al.length ? [h("h3", { class: "t" }, "Alertes de cohérence"), h("div", { class: "carte" }, h("table", { class: "liste" }, h("tr", null, h("th", null, "Personne"), h("th", null, "Alerte"), h("th", null, "Correction")),
       al.map(a => h("tr", null, h("td", null, a.f.reponses.prenom + " " + a.f.reponses.nom), h("td", null, a.msg), h("td", null, h("button", { class: "btn petit sec", onclick: () => copier(baseUrl() + "#/f/" + structure.id + "/" + a.f.token, "Lien personnel copié : à envoyer à la personne") }, "Lien personnel"), " ", h("a", { class: "lien", href: "#/f/" + structure.id + "/" + a.f.token }, "Corriger"))))))] : null,
     h("h3", { class: "t" }, "Fiches reçues"), h("div", { class: "carte", style: "overflow:auto" }, h("table", { class: "liste" }, h("tr", null, h("th", null, "Nom"), h("th", { class: "cache" }, "Statut"), h("th", { class: "cache" }, "Reçue le"), h("th", null, "État")),
@@ -255,8 +256,8 @@ async function vueResultats() {
   const fiches = await st.find("fiches", f => f.structure === structure.id, structure.id); const grafs = [];
   $app.replaceChildren(entete(), menu("resultats"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Résultats graphiques"),
     h("p", { class: "avert" }, "« Tendance » : répartition à interpréter. « Résultat » : simple décompte. Basé sur " + fiches.length + " fiches reçues sur " + structure.attendues + " attendues."),
-    h("div", { class: "carte", style: "display:flex;gap:10px;flex-wrap:wrap" }, h("button", { class: "btn petit vert", onclick: () => exporter(fiches) }, "Exporter les réponses brutes (Excel)"),
-      droit("documents") ? [h("button", { class: "btn petit", onclick: () => ACF.docs.pdfResultats() }, "PDF Résultats graphiques"), h("button", { class: "btn petit", onclick: () => ACF.docs.wordEglise() }, "Word Fiche Église (2 colonnes)"), h("button", { class: "btn petit", onclick: () => ACF.docs.wordAutres() }, "Word Liste des « autres » réponses")] : null),
+    h("div", { class: "carte", style: "display:flex;gap:10px;flex-wrap:wrap" }, h("button", { class: "btn petit vert", onclick: () => exporter(fiches) }, ic("excel", "bi"), "Exporter les réponses brutes (Excel)"),
+      droit("documents") ? [h("button", { class: "btn petit", onclick: () => ACF.docs.pdfResultats() }, ic("pdf", "bi"), "PDF Résultats graphiques"), h("button", { class: "btn petit", onclick: () => ACF.docs.wordEglise() }, ic("word", "bi"), "Word Fiche Église (2 colonnes)"), h("button", { class: "btn petit", onclick: () => ACF.docs.wordAutres() }, ic("word", "bi"), "Word Liste des « autres » réponses")] : null),
     h("div", { class: "grafs", id: "g" }), piedVersion()));
   const g = document.getElementById("g");
   questions("fiche_individuelle").filter(q => q.graph && q.graph !== "tranches_age" || q.graph === "tranches_age").forEach(q => {
@@ -328,7 +329,7 @@ async function vueAdmin() {
         const enr = h("button", { class: "btn petit sec", onclick: async () => { const n = Math.max(0, Math.round(+att.value) || 0); x.attendues = n; await st.put("structures", x); toast("Fiches attendues : " + n); vueAdmin(); } }, "Enregistrer");
         return h("tr", null, h("td", null, x.nom), h("td", null, x.id), h("td", { style: "white-space:nowrap" }, att, " ", enr),
         h("td", null, h("button", { class: "btn petit sec", onclick: async () => { x.ouverte = x.ouverte === false; await st.put("structures", x); vueAdmin(); } }, x.ouverte === false ? "Fermée · rouvrir" : "Ouverte · fermer")),
-        h("td", null, h("button", { class: "btn petit sec", onclick: () => copier(lien, "Lien copié !") }, "Copier le lien"))); })) : h("p", null, "Aucune Église pour l'instant.")),
+        h("td", null, h("button", { class: "btn petit sec", onclick: () => copier(lien, "Lien copié !") }, ic("lien", "bi"), "Copier le lien"))); })) : h("p", null, "Aucune Église pour l'instant.")),
     h("h3", { class: "t" }, "Créer une Église"), h("div", { class: "carte" }, h("div", { class: "q" }, sNom), h("div", { class: "q" }, sId), h("div", { class: "q" }, sAdr), h("div", { class: "q" }, sAtt),
       h("button", { class: "btn petit", onclick: async () => { const id = sId.value.trim().toLowerCase();
         if (!sNom.value.trim() || !/^[a-z0-9-]{3,30}$/.test(id)) return toast("Nom requis, et identifiant de 3 à 30 lettres minuscules, chiffres ou tirets");
@@ -354,7 +355,7 @@ function plateforme() { const u = navigator.userAgent; if (/android/i.test(u)) r
 function installer() {
   const I = S.installation, mon = plateforme(), fermer = () => { v.remove(); d.remove(); }, v = h("div", { class: "voile2", onclick: fermer });
   const d = h("div", { class: "drawer" }, h("h3", null, "Installer l'appli"), h("p", null, I.intro),
-    invite ? h("p", null, h("button", { class: "btn vert", onclick: async () => { invite.prompt(); await invite.userChoice; invite = null; fermer(); } }, "Installer maintenant")) : null,
+    invite ? h("p", null, h("button", { class: "btn vert", onclick: async () => { invite.prompt(); await invite.userChoice; invite = null; fermer(); } }, ic("installer", "bi"), "Installer maintenant")) : null,
     I.plateformes.slice().sort((a, b) => (b.id === mon) - (a.id === mon)).map(pf => h("details", { open: pf.id === mon }, h("summary", null, pf.titre + (pf.id === mon ? "  ← votre appareil" : "")),
       h("ol", null, pf.etapes.map(e => h("li", null, e))), pf.note ? h("p", { class: "fl" }, pf.note) : null)),
     h("h3", { style: "margin-top:20px" }, I.maj.titre), h("p", null, I.maj.texte),
@@ -375,11 +376,11 @@ async function vueAccueil() {
   $app.replaceChildren(entete(), menu("accueil"), h("div", { class: "wrap" },
     h("div", { class: "hero court acc-hero" }, h("img", { src: "img/accueil-l.webp", alt: "" }), h("div", { class: "txt" }, h("div", { class: "sur" }, structure.nom), h("h1", null, (S.roles[session.role].salutation || "Bonjour !").replace("{prenom}", session.nom.split(" ")[0])), h("p", null, S.roles[session.role].nom + " · " + S.app.nom))),
     h("h2", { class: "t" }, "Où voulez-vous aller ?"),
-    h("div", { class: "accgrid" }, R.map(b => h("a", { class: "acc", href: "#/" + b.rub }, h("span", { class: "ico" }, b.icone), h("b", null, b.titre), h("span", { class: "d" }, b.texte)))),
-    h("div", { class: "carte", id: "carte-installer", style: "margin-top:18px" }, h("h3", { class: "t", style: "margin-top:0" }, "📲 Installer l'appli sur mon appareil"),
+    h("div", { class: "accgrid" }, R.map(b => h("a", { class: "acc p-" + b.rub, href: "#/" + b.rub }, h("span", { class: "ico" }, ic(b.icone, "ico-i")), h("b", null, b.titre), h("span", { class: "d" }, b.texte)))),
+    h("div", { class: "carte", id: "carte-installer", style: "margin-top:18px" }, h("h3", { class: "t", style: "margin-top:0" }, ic("installer", "ni"), "Installer l'appli sur mon appareil"),
       h("p", null, estInstallee() ? "L'appli est déjà installée sur cet appareil. Voici tout de même la marche à suivre pour les autres appareils, et pour les mises à jour." : S.installation.intro),
-      h("p", { style: "display:flex;gap:10px;flex-wrap:wrap" }, h("button", { class: "btn petit", onclick: installer }, "Marche à suivre selon mon appareil"), invite ? h("button", { class: "btn petit vert", onclick: async () => { invite.prompt(); await invite.userChoice; invite = null; vueAccueil(); } }, "Installer maintenant") : null)),
-    h("div", { class: "carte", style: "margin-top:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap" }, h("span", null, "Envie de revoir les explications ?"), h("button", { class: "btn petit sec", onclick: () => visite(true) }, "Revoir la visite guidée"),
+      h("p", { style: "display:flex;gap:10px;flex-wrap:wrap" }, h("button", { class: "btn petit", onclick: installer }, "Marche à suivre selon mon appareil"), invite ? h("button", { class: "btn petit vert", onclick: async () => { invite.prompt(); await invite.userChoice; invite = null; vueAccueil(); } }, ic("installer", "bi"), "Installer maintenant") : null)),
+    h("div", { class: "carte", style: "margin-top:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap" }, h("span", null, "Envie de revoir les explications ?"), h("button", { class: "btn petit sec", onclick: () => visite(true) }, ic("visite", "bi"), "Revoir la visite guidée"),
       st.mode === "demo" ? [h("span", { style: "flex:1" }), h("button", { class: "btn petit sec", title: "Efface les fiches ajoutées sur cet appareil et recrée l'Église fictive", onclick: async () => { if (confirm("Remettre la démonstration à zéro sur cet appareil ? Les fiches que vous avez ajoutées seront effacées.")) { await st.reset(); sessionStorage.removeItem("acf:session"); location.hash = "#/login"; location.reload(); } } }, "Remettre la démonstration à zéro")] : null),
     piedVersion()));
   visite();
@@ -418,5 +419,5 @@ async function route() {
 }
 addEventListener("hashchange", route); addEventListener("load", route);
 ACF.debug = { route };
-ACF.api = { S, st, h, chantier, $app, formulaire, entete, menu, piedVersion, copier, baseUrl, droit, visite, get session() { return session; }, comptages, graphConfig, questions, modele, get structure() { return structure; }, set structure(v) { structure = v; }, toast, YEAR, COUL };
+ACF.api = { S, st, h, ic, chantier, $app, formulaire, entete, menu, piedVersion, copier, baseUrl, droit, visite, get session() { return session; }, comptages, graphConfig, questions, modele, get structure() { return structure; }, set structure(v) { structure = v; }, toast, YEAR, COUL };
 })();

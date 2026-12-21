@@ -213,3 +213,44 @@ a.pastille{color:#fff;text-decoration:none;cursor:pointer}
 
 /* Remplissage automatique du navigateur : on garde le champ blanc, comme à la saisie */
 .champ-i:-webkit-autofill,.champ-i:-webkit-autofill:hover,.champ-i:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px #fff inset;-webkit-text-fill-color:var(--texte);caret-color:var(--texte)}
+
+/* ===== v1.3.0 : nouvel habillage — fond clair, photos plein écran, icônes colorées ===== */
+@font-face{font-family:Cormorant;font-weight:600;src:url(../fonts/cormorant-garamond-latin-600-normal.woff2)}
+:root{--titre:Cormorant,Georgia,serif;--ligne:#E4DED3}
+body{background:linear-gradient(180deg,#EFEAFF 0,#FFF 420px,#FFF 100%) no-repeat #fff;overflow-x:hidden}
+.carte,.graf,.ech,.acc,.lignegr{border:1px solid #E6E1D8;box-shadow:0 4px 18px rgba(35,27,102,.07)}
+.fiche .carte,.fiche .lignegr{border-color:#E6E1D8}
+.lignegr{background:#FAF8F4;border:1px solid #E6E1D8}
+.msg,.carte-ident{background:#FAF7F2}
+.ech.fut{background:#F7F4EE}
+table.liste td{border-top:1px solid #EEE8DD}
+.champ-i{border-color:#BDB5A3}
+.choix label,.niveaux label{border-color:#CFC7B6}
+.nav a{box-shadow:inset 0 0 0 2px #E1DACB;padding:8px 13px;font-size:.92rem}
+.nav a.on{box-shadow:none}
+.nav{gap:5px}
+.btn.sec{box-shadow:inset 0 0 0 3px #E1DACB}
+.jauge{box-shadow:inset 0 0 0 2px #E1DACB}
+h2.t{font:600 2.4rem var(--titre)}h3.t{font:600 1.7rem var(--titre)}
+.hero h1{font:600 3.2rem/1.05 var(--titre)}.log h1{font:600 2.3rem var(--titre)}
+.kpi b,.gros{font-family:var(--titre);font-weight:600;font-size:3rem}
+.hero.acc-hero{border-radius:0;box-shadow:none;aspect-ratio:21/8;width:100vw;max-width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw)}
+.hero.acc-hero .txt{left:max(5vw,28px)}
+.accgrid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:22px}
+.acc{padding:0 0 16px;overflow:visible;border:0;box-shadow:none;background:transparent;gap:4px;position:relative}
+.acc:before{content:"";display:block;aspect-ratio:16/15;background:center/cover #ddd;margin-bottom:0;border-radius:18px}
+.acc.p-suivi:before{background-image:url(../img/p-collecte.webp)}
+.acc.p-resultats:before{background-image:url(../img/p-resultats.webp)}
+.acc.p-eglise:before{background-image:url(../img/louange-s.webp)}
+.acc.p-phase2:before{background-image:url(../img/p-suivi.webp)}
+.acc.p-admin:before{background-image:url(../img/p-admin.webp)}
+.acc .ico{position:relative;z-index:2;margin:-36px 0 4px 16px;width:auto;height:auto;background:none;box-shadow:none;display:block;font-size:0}
+.acc .ico img{width:68px;height:68px;display:block;filter:drop-shadow(0 6px 12px rgba(35,27,102,.35))}
+.acc b{font:600 1.6rem var(--titre);color:var(--nuit);padding-left:2px}.acc .d{font-weight:400}
+.acc:hover{transform:none}.acc:hover b{color:var(--orange2)}
+img.ni{width:22px;height:22px;vertical-align:middle;margin:-3px 6px -3px -4px}
+h3.t img.ni{width:34px;height:34px;margin:-6px 10px -6px 0}
+.btn img.bi{width:30px;height:30px;flex:none;margin:0 2px 0 -12px;border-radius:9px;box-shadow:0 0 0 2px rgba(255,255,255,.9)}
+.btn.sec img.bi{box-shadow:none}
+@media(max-width:720px){.accgrid{grid-template-columns:1fr}.hero.acc-hero{aspect-ratio:4/4.4}.hero.acc-hero h1{font-size:2.3rem}.nav{overflow:visible}}
+@media print{body{background:#fff!important}.acc,.btn img{display:none!important}}
