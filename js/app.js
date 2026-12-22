@@ -79,15 +79,34 @@ function entete(titreAide) {
       logo ? h("img", { class: "lg", src: "img/logo-blanc.png", alt: "FEEBF" }) : null,
       h("div", { class: "marque" }, S.app.nom, h("small", null, S.app.devise))), h("div", { class: "sp" }),
     structure ? (session && session.mode === "fb" && session.role !== "responsable" ? h("a", { class: "pastille", href: "#/eglises", title: "Changer d'Église" }, structure.nom + " ▾") : h("span", { class: "pastille" }, structure.nom)) : null,
+    h("button", { class: "btn-theme", "aria-label": ACFTheme.libelle(), title: ACFTheme.libelle(), onclick: e => { ACFTheme.suivant(); e.currentTarget.textContent = ACFTheme.icone(); e.currentTarget.title = e.currentTarget.ariaLabel = ACFTheme.libelle(); window.dispatchEvent(new Event("hashchange")); } }, ACFTheme.icone()),
     h("button", { class: "aplus", onclick: () => { tailleIdx = (tailleIdx + 1) % S.fiches.tailleTexte.length; localStorage.setItem("acf:taille", tailleIdx); document.documentElement.style.fontSize = S.fiches.tailleTexte[tailleIdx] + "%"; } }, "A+ Texte"),
     h("button", { class: "btn-aide", "aria-label": "Aide", onclick: aide }, "?"));
 }
 const pico = n => h("span", { class: "pi", "aria-hidden": "true" }, /^[a-z]+$/.test(n) ? h("img", { class: "pic", src: "img/ic-" + n + ".png", alt: "" }) : n);
 const ic = (n, c) => h("img", { class: c || "ic", src: "img/ic-" + n + ".png", alt: "", "aria-hidden": "true" });
+function ban(rub) { const b = S.bandeaux && S.bandeaux[rub]; return b ? h("div", { class: "gban" }, h("img", { src: "img/" + b.f + ".webp", alt: "", style: "object-position:" + (b.pos || "50% 40%") })) : null; }
 function menu(actif) {
-  const it = [["accueil", "Accueil", null, "accueil"], ["suivi", "Récolte (phase 1)", "suivi_fiches", "collecte"], ["resultats", "Résultats", "analyse", "resultats"], ["eglise", "Fiche Église", "fiche_eglise", "eglise"], ["phase2", "Suivi (phase 2)", "suivi_phase2", "suivi"], ["parcours", "Parcours des Églises", "suivi_acf", "suivi"], ["reglages", "Réglages", "suivi_acf", "admin"], ["admin", "Administration", "administration", "admin"], ["guide", "Mode d'emploi", null, "visite"]].filter(x => !x[2] || droit(x[2]));
-  return h("div", { class: "nav" }, it.map(x => h("a", { href: "#/" + x[0], "data-rub": x[0], class: actif === x[0] ? "on" : "" }, ic(x[3], "ni"), x[1])), h("div", { class: "sp" }),
-    h("a", { href: "#/login", "data-rub": "deconnexion", onclick: async e => { e.preventDefault(); const reel = session && session.mode === "fb"; sessionStorage.removeItem("acf:session"); sessionStorage.removeItem("acf:struct"); if (reel) await ACF.fb.signOut(); location.hash = "#/login"; } }, ic("deconnexion", "ni"), "Se déconnecter"));
+  document.body.classList.add("mb");
+  const D = S.menu.rubriques, ok = k => !D[k][1] || droit(D[k][1]);
+  const G = S.menu.groupes.map(g => ({ t: g.t, it: g.it.filter(ok) })).filter(g => g.it.length);
+  const lien = k => h("a", { href: "#/" + k, "data-rub": k, class: actif === k ? "on" : "" }, ic(D[k][2], "ni"), D[k][0]);
+  const deco = h("a", { href: "#/login", "data-rub": "deconnexion", onclick: async e => { e.preventDefault(); const reel = session && session.mode === "fb"; sessionStorage.removeItem("acf:session"); sessionStorage.removeItem("acf:struct"); if (reel) await ACF.fb.signOut(); location.hash = "#/login"; } }, ic("deconnexion", "ni"), "Se déconnecter");
+  const nav = h("nav", { class: "nav nav-b", "aria-label": "Menu principal" }, lien("accueil"), G.map(g => [h("div", { class: "gh" }, g.t), g.it.map(lien)]), h("div", { class: "gh" }, "Aide"), lien("guide"), h("div", { class: "sp" }), deco);
+  const btn = h("button", { class: "menu-btn", "aria-expanded": "false", onclick: () => { const o = wrap.classList.toggle("ouvert"); btn.setAttribute("aria-expanded", o ? "true" : "false"); } }, h("span", { class: "mb-i", "aria-hidden": "true" }, "☰"), " Menu", D[actif] ? h("span", { class: "mb-r" }, " · " + D[actif][0]) : null);
+  const POS = "acf:tabbar"; const pos = () => { try { return localStorage.getItem(POS) === "haut" ? "haut" : "bas"; } catch (e) { return "bas"; } };
+  const poser = () => document.documentElement.classList.toggle("tb-haut", pos() === "haut");
+  poser();
+  const fermer = () => { wrap.classList.remove("ouvert"); btn.setAttribute("aria-expanded", "false"); mbtn.setAttribute("aria-expanded", "false"); };
+  const onglets = ["accueil", "suivi", ok("resultats") ? "resultats" : "eglise", "phase2"].filter((k, n, a) => D[k] && ok(k) && a.indexOf(k) === n);
+  const court = { accueil: "Accueil", suivi: "Récolte", resultats: "Résultats", eglise: "Fiche Église", phase2: "Suivi" };
+  const mbtn = h("button", { class: "tab tab-menu", type: "button", "aria-expanded": "false", "aria-label": "Ouvrir le menu complet", onclick: () => { const o = wrap.classList.toggle("ouvert"); mbtn.setAttribute("aria-expanded", o ? "true" : "false"); btn.setAttribute("aria-expanded", o ? "true" : "false"); } }, h("span", { class: "tab-i", "aria-hidden": "true" }, "☰"), h("span", { class: "tab-t" }, "Menu"));
+  const tabbar = h("nav", { class: "tabbar", "aria-label": "Barre de navigation rapide" },
+    onglets.map(k => h("a", { class: "tab" + (actif === k ? " on" : ""), href: "#/" + k, "aria-current": actif === k ? "page" : null, onclick: fermer }, ic(D[k][2], "tab-ic"), h("span", { class: "tab-t" }, court[k] || D[k][0]))), mbtn);
+  const place = h("a", { href: "#", class: "nav-place", onclick: e => { e.preventDefault(); try { localStorage.setItem(POS, pos() === "bas" ? "haut" : "bas"); } catch (x) { } poser(); e.currentTarget.lastChild.textContent = pos() === "bas" ? "Placer la barre en haut" : "Placer la barre en bas"; } }, h("span", { class: "ni", "aria-hidden": "true" }, "⇅"), h("span", null, pos() === "bas" ? "Placer la barre en haut" : "Placer la barre en bas"));
+  nav.insertBefore(place, nav.querySelector(".sp"));
+  document.title = (D[actif] ? D[actif][0] + " · " : "") + S.app.nom;
+  const wrap = h("div", { class: "navwrap" }, btn, nav, tabbar); return wrap;
 }
 function piedVersion() { return session && session.role === "admin" && st.mode === "fb" ? h("div", { class: "version" }, "outil v" + S.app.version + " · aide v" + S.app.versionAide) : h("div", { class: "version" }, " "); }
 function aide() {
@@ -106,9 +125,9 @@ function visite(force) {                               // bulles d'accueil faço
   const B = S.aide.bulles.filter(b => (!maj || b.nouveau) && (!b.droit || droit(b.droit)) && (!b.cible || document.querySelector(b.cible)));
   if (!B.length) { localStorage.setItem(cleV, S.app.versionBulles); return; }
   const voile = h("div", { class: "voile2" }), anneau = h("div", { class: "anneau" }); document.body.append(voile, anneau);
-  const fin = () => { voile.remove(); anneau.remove(); document.querySelectorAll(".bulle2").forEach(x => x.remove()); localStorage.setItem(cle, "1"); localStorage.setItem(cleV, S.app.versionBulles); };
+  const fin = () => { document.querySelectorAll(".navwrap").forEach(x => x.classList.remove("ouvert")); voile.remove(); anneau.remove(); document.querySelectorAll(".bulle2").forEach(x => x.remove()); localStorage.setItem(cle, "1"); localStorage.setItem(cleV, S.app.versionBulles); };
   const montrer = () => { document.querySelectorAll(".bulle2").forEach(x => x.remove()); if (i >= B.length) return fin();
-    const b = B[i], cib = b.cible && document.querySelector(b.cible); if (cib) cib.scrollIntoView({ block: "nearest" });
+    const b = B[i], cib = b.cible && document.querySelector(b.cible); const nw = document.querySelector(".navwrap"); if (nw) nw.classList.toggle("ouvert", !!(cib && nw.contains(cib)) && getComputedStyle(nw.querySelector(".tabbar")).display !== "none"); if (cib) cib.scrollIntoView({ block: "nearest" });
     const fl = h("div", { class: "fleche" });
     const bu = h("div", { class: "bulle2" }, fl, (maj ? h("div", { class: "nouv" }, "Nouveau") : null), h("h4", null, b.titre), h("p", null, b.texte),
       h("div", { class: "bas" }, h("span", { style: "color:var(--gris);font-weight:800" }, (i + 1) + " sur " + B.length),
@@ -233,24 +252,33 @@ function lire(cs) { const r = {}; cs.forEach(c => { const v = c.get(); if (c.com
 
 function formulaire(mid, init, onSend, libelle, cleBrouillon) {
   const M = modele(mid), steps = M.sections, all = []; let cur = 0; const r0 = Object.assign({}, init || {});
-  const KB = cleBrouillon ? "acf:brouillon:" + cleBrouillon : null; let repris = false, touche = false, tmr;      // brouillon : gardé sur l'appareil, jamais envoyé avant le clic final
-  if (KB) { try { const b = JSON.parse(localStorage.getItem(KB) || "null"); if (b && b.r) { Object.assign(r0, b.r); cur = Math.min(b.step || 0, steps.length - 1); repris = true; } } catch (e) { } }
+  const KB = cleBrouillon ? "acf:brouillon:" + cleBrouillon : null; let repris = false, touche = false, tmr, bqi = 0;      // brouillon : gardé sur l'appareil, jamais envoyé avant le clic final
+  if (KB) { try { const b = JSON.parse(localStorage.getItem(KB) || "null"); if (b && b.r) { Object.assign(r0, b.r); cur = Math.min(b.step || 0, steps.length - 1); bqi = b.qi || 0; repris = true; } } catch (e) { } }
   const zone = h("div"), prog = h("div", { class: "etapes" }); const barre = h("div", { class: "barre" }, h("i"));
   const secs = steps.map(sec => sec.questions.map(q => { const c = champ(q, r0[q.id], r0[q.id + "_autre"]); all.push(c); return c; }));
-  function afficher() { zone.replaceChildren(h("h3", { class: "t" }, steps[cur].titre), ...secs[cur].map(c => c.el),
+  const pas = matchMedia("(max-width:600px)").matches;      // téléphone : une question par écran
+  const pages = []; steps.forEach((sec, si) => { if (pas) secs[si].forEach((c, qi) => pages.push({ si, qi, qs: [c] })); else pages.push({ si, qi: 0, qs: secs[si] }); });
+  cur = Math.max(0, pages.findIndex(x => x.si === cur && x.qi === (pas ? Math.min(bqi, secs[cur].length - 1) : 0)));
+  const suivant = () => { if (verifier(pages[cur].qs)) { cur++; afficher(); scrollTo(0, 0); } };
+  function afficher() { const pg = pages[cur], der = cur === pages.length - 1;
+    zone.replaceChildren(pas ? h("div", { class: "kick" }, steps[pg.si].titre) : h("h3", { class: "t" }, steps[pg.si].titre), ...pg.qs.map(c => c.el),
       h("div", { class: "nav-fiche" }, cur > 0 ? h("button", { class: "btn sec", onclick: () => { cur--; afficher(); scrollTo(0, 0); } }, "← Retour") : h("span"),
-        cur < steps.length - 1 ? h("button", { class: "btn", onclick: () => { if (verifier(secs[cur])) { cur++; afficher(); scrollTo(0, 0); } } }, "Suivant →") : h("button", { class: "btn vert", onclick: () => { if (verifier(secs[cur])) Promise.resolve(onSend(lire(all))).then(() => { if (KB) localStorage.removeItem(KB); }); else toast("Une question attend votre réponse"); } }, libelle || "Envoyer")));
-    prog.replaceChildren("Étape " + (cur + 1) + " sur " + steps.length, barre); barre.firstChild.style.width = ((cur + 1) / steps.length * 100) + "%"; if (touche) garder(); }
-  const garder = () => { if (!KB) return; try { localStorage.setItem(KB, JSON.stringify({ r: lire(all), step: cur, le: Date.now() })); } catch (e) { } };
+        !der ? h("button", { class: "btn", onclick: suivant }, "Suivant →") : h("button", { class: "btn vert", onclick: () => { if (verifier(pg.qs)) Promise.resolve(onSend(lire(all))).then(() => { if (KB) localStorage.removeItem(KB); }); else toast("Une question attend votre réponse"); } }, libelle || "Envoyer")));
+    document.body.classList.toggle("q-focus", pas && cur > 0); prog.replaceChildren((pas ? "Question " : "Étape ") + (cur + 1) + " sur " + pages.length, barre); barre.firstChild.style.width = ((cur + 1) / pages.length * 100) + "%"; if (touche) garder(); if (pas) { const f = zone.querySelector("input[type=text],input[type=number],textarea"); if (f && cur > 0) f.focus({ preventScroll: true }); } }
+  const garder = () => { if (!KB) return; try { localStorage.setItem(KB, JSON.stringify({ r: lire(all), step: pages[cur].si, qi: pages[cur].qi, le: Date.now() })); } catch (e) { } };
   const info = KB ? h("div", { class: "brouillon", role: "note" }, pico("usb"),
     h("div", null, repris ? [h("b", null, "Brouillon retrouvé. "), "Vous reprenez là où vous vous étiez arrêté(e). "] : null, "Vos réponses sont gardées automatiquement ", h("b", null, "sur cet appareil"), " pendant que vous écrivez. Pour les retrouver plus tard, rouvrez ce même lien sur ", h("b", null, "le même téléphone ou ordinateur"), ". Elles ne sont envoyées qu'au clic final."),
     repris ? h("button", { class: "btn petit sec", onclick: () => { if (confirm("Effacer ce brouillon et recommencer à zéro ?")) { localStorage.removeItem(KB); route(); } } }, "Effacer et recommencer") : null) : null;
   const racine = h("div", null, info, prog, zone);
   const noter = () => { touche = true; clearTimeout(tmr); tmr = setTimeout(garder, 500); };
   racine.addEventListener("input", noter); racine.addEventListener("change", noter);
+  if (pas) {
+    racine.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("input[type=text],input[type=number],input[type=date]")) { e.preventDefault(); if (cur < pages.length - 1) suivant(); } });
+    racine.addEventListener("change", e => { const q = pages[cur].qs[0].q; if (e.target.type === "radio" && cur < pages.length - 1 && q.type !== "grille" && q.type !== "actions_plan" && q.type !== "choix_multiple" && !q.autre) setTimeout(() => { if (document.body.contains(e.target)) suivant(); }, 320); });
+  }
   afficher(); return racine;
 }
-const css_etapes = document.createElement("style"); css_etapes.textContent = ".etapes{display:flex;gap:10px;align-items:center;margin:14px 4px 6px;font-weight:800;color:var(--nuit2)}.barre{flex:1;height:14px;background:#fff;border-radius:99px;box-shadow:inset 0 0 0 2px var(--ligne);overflow:hidden}.barre i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#FF8FB1,#F59E42)}"; document.head.append(css_etapes);
+const css_etapes = document.createElement("style"); css_etapes.textContent = "body.q-focus .fiche>.hero,body.q-focus .fiche>.avert,body.q-focus .brouillon{display:none}.kick{font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:.8rem;color:var(--indigo2);margin:14px 4px 4px}@media(max-width:600px){.fiche .q>.lab,.fiche .q>label{font-size:1.25rem}.fiche .q{min-height:30vh}}.etapes{display:flex;gap:10px;align-items:center;margin:14px 4px 6px;font-weight:800;color:var(--nuit2)}.barre{flex:1;height:14px;background:#fff;border-radius:99px;box-shadow:inset 0 0 0 2px var(--ligne);overflow:hidden}.barre i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#FF8FB1,#F59E42)}"; document.head.append(css_etapes);
 
 /* ---------- fiche membre (publique) ---------- */
 async function vueFiche(sid, token) {
@@ -297,10 +325,10 @@ async function vueSuivi() {
   const lienFiche = baseUrl() + "#/f/" + structure.id;
   const msg = S.messageRelance.replace("{lien}", lienFiche).replace("{recues}", fiches.length).replace("{attendues}", att).replace("{objectif}", obj).replace("{periode}", structure.recolteFin ? " La récolte d'informations se termine le " + dateLongue(structure.recolteFin) + "." : "");
   const alertIds = new Set(al.map(a => a.f.id));
-  $app.replaceChildren(entete(), menu("suivi"), h("div", { class: "wrap" }, bandeauxRecolte(structure), rappelSauvegarde(structure), h("h2", { class: "t" }, "Suivi des fiches"),
+  $app.replaceChildren(entete(), menu("suivi"), h("div", { class: "wrap" }, ban("suivi"), bandeauxRecolte(structure), rappelSauvegarde(structure), h("h2", { class: "t" }, "Suivi des fiches"),
     h("div", { class: "cartes4" }, h("div", { class: "kpi a" }, h("b", null, String(fiches.length)), h("span", null, "fiches reçues")), h("div", { class: "kpi b" }, h("b", null, att + ""), h("span", null, "personnes attendues")),
       h("div", { class: "kpi c" }, h("b", null, pct + " %"), h("span", null, "de participation")), h("div", { class: "kpi d" }, h("b", null, String(al.length)), h("span", null, "alertes à voir"))),
-    h("div", { class: "carte" }, h("b", null, "Objectif de participation : " + obj + " %"), h("div", { class: "jauge" }, h("i", { style: "width:" + Math.min(100, pct) + "%" }), h("div", { class: "obj", style: "left:" + obj + "%" })),
+    (att > 0 && fiches.length >= att ? setTimeout(fete, 400) : 0, null), h("div", { class: "carte" }, h("b", null, "Objectif de participation : " + obj + " %"), h("div", { class: "jauge" }, h("i", { style: "width:" + Math.min(100, pct) + "%" }), h("div", { class: "obj", style: "left:" + obj + "%" })),
       pct >= obj ? h("span", { class: "badge ok" }, "Objectif atteint, bravo !") : h("span", { class: "badge alerte" }, "Encore " + (Math.ceil(att * obj / 100) - fiches.length) + " fiches pour atteindre l'objectif")),
     h("h3", { class: "t" }, "Relancer"), h("div", { class: "carte" }, h("p", null, "Message prêt à copier pour WhatsApp, SMS ou e-mail :"), h("div", { class: "msg" }, msg),
       h("p", { style: "margin-top:12px;display:flex;gap:10px;flex-wrap:wrap" }, h("button", { class: "btn petit", onclick: () => copier(msg, "Message copié !") }, ic("copier", "bi"), "Copier le message"), h("button", { class: "btn petit sec", onclick: () => copier(lienFiche, "Lien copié !") }, ic("lien", "bi"), "Copier le lien de la fiche"), h("button", { class: "btn petit sec", onclick: () => location.hash = "#/affiche" }, ic("imprimer", "bi"), "Affiche à imprimer (QR code)"))),
@@ -332,7 +360,7 @@ function graphConfig(q, c) {
 }
 async function vueResultats() {
   const fiches = await st.find("fiches", f => f.structure === structure.id, structure.id); const grafs = [];
-  $app.replaceChildren(entete(), menu("resultats"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Résultats graphiques"),
+  $app.replaceChildren(entete(), menu("resultats"), h("div", { class: "wrap" }, ban("resultats"), h("h2", { class: "t" }, "Résultats graphiques"),
     h("p", { class: "avert" }, "« Tendance » : répartition à interpréter. « Résultat » : simple décompte. Basé sur " + fiches.length + " fiches reçues sur " + structure.attendues + " attendues."),
     h("div", { class: "carte", style: "display:flex;gap:10px;flex-wrap:wrap" }, h("button", { class: "btn petit vert", onclick: () => exporter(fiches) }, ic("excel", "bi"), "Exporter les réponses brutes (Excel)"),
       droit("documents") ? [h("button", { class: "btn petit", onclick: () => ACF.docs.pdfResultats() }, ic("pdf", "bi"), "PDF Résultats graphiques"), h("button", { class: "btn petit", onclick: () => ACF.docs.wordEglise() }, ic("word", "bi"), "Word Fiche Église (2 colonnes)"), h("button", { class: "btn petit", onclick: () => ACF.docs.wordAutres() }, ic("word", "bi"), "Word Liste des « autres » réponses")] : null),
@@ -395,7 +423,7 @@ async function vueReglages() {
     const o = { id: "global", dureeSuiviMois: +val("r-dur"), recolteRappelJours: +val("r-rec"), conservationRappelJours: +val("r-cr"), conservationMoisParDefaut: +val("r-cm"), objectifPct: +val("r-ob"), modifieLe: new Date().toISOString() };
     try { await st.put("reglages", o); await chargerReglages(true); toast("Réglages enregistrés"); vueReglages(); } catch (e) { toast("Enregistrement impossible : droits insuffisants ou connexion perdue"); } } }, "Enregistrer les réglages");
   const raz = h("button", { class: "btn sec", onclick: async () => { if (!confirm("Revenir aux valeurs d'origine de l'application ?")) return; try { await st.put("reglages", { id: "global", modifieLe: new Date().toISOString() }); await chargerReglages(true); toast("Valeurs d'origine rétablies"); vueReglages(); } catch (e) { toast("Opération impossible"); } } }, "Revenir aux valeurs d'origine");
-  $app.replaceChildren(entete(), menu("reglages"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Réglages"),
+  $app.replaceChildren(entete(), menu("reglages"), h("div", { class: "wrap" }, ban("reglages"), h("h2", { class: "t" }, "Réglages"),
     h("p", { class: "avert" }, "Ces réglages s'appliquent à toutes les Églises, y compris celles dont le suivi est en cours. Ils sont partagés par toute l'équipe AcF et l'administrateur."),
     h("div", { class: "carte" }, h("h3", null, "Suivi (phase 2)"), h("div", { class: "reg-l" }, h("label", { for: "r-dur" }, "Durée du suivi"), dur, h("div", { class: "petit-gris" }, "Un point d'étape tous les 3 mois : 24 mois = 3, 6, 9, 12, 15, 18, 21 et 24 mois. La durée de conservation des données se cale sur la fin du suivi."))),
     h("div", { class: "carte" }, h("h3", null, "Récolte d'informations"), a, d),
@@ -426,7 +454,7 @@ async function vueParcours() {
       E.length ? h("ol", { class: "frise2" }, E.map(e => h("li", { class: e.e }, h("span", { class: "pt", "aria-hidden": "true" }), h("span", { class: "dt" + (e.d ? "" : " nd") }, e.d ? dateCourte(e.d) + " " + e.d.slice(0, 4) : "date à fixer"), " ", e.t, e.extra !== undefined ? h("button", { class: "btn petit sec", style: "margin-left:10px;padding:2px 10px", "aria-label": "Retirer cette date : " + e.t, onclick: async () => { if (!confirm("Retirer cette date du parcours ?")) return; x.etapesExtra.splice(e.extra, 1); await st.put("structures", x); vueParcours(); } }, "Retirer") : null))) : h("p", { class: "petit-gris" }, "Aucune étape datée pour l'instant."),
       h("div", { class: "dts" }, h("div", null, h("label", null, "Date de la journée d'Église"), jr), h("button", { class: "btn petit sec", onclick: async () => { if (jr.value) x.journeeEglise = jr.value; else delete x.journeeEglise; await st.put("structures", x); toast("Date enregistrée"); vueParcours(); } }, "Enregistrer")),
       h("div", { class: "dts" }, h("div", null, h("label", null, "Ajouter une date exceptionnelle"), dX), h("div", { style: "flex:1;min-width:220px" }, h("label", null, "Intitulé (sans nom de personne)"), tX), h("button", { class: "btn petit sec", onclick: async () => { if (!dX.value || !tX.value.trim()) return toast("Indiquez une date et un intitulé"); (x.etapesExtra = x.etapesExtra || []).push({ d: dX.value, t: tX.value.trim().slice(0, 80) }); await st.put("structures", x); toast("Date ajoutée au parcours"); vueParcours(); } }, "Ajouter"))); });
-  $app.replaceChildren(entete(), menu("parcours"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Parcours des Églises"),
+  $app.replaceChildren(entete(), menu("parcours"), h("div", { class: "wrap" }, ban("parcours"), h("h2", { class: "t" }, "Parcours des Églises"),
     h("p", { class: "avert" }, "L'historique des étapes de l'accompagnement de chaque Église : quelles Églises ont été accompagnées, et pendant combien de temps. Aucune donnée personnelle ici : cet historique reste visible, même après la suppression des fiches. Réservé à l'équipe de l'AcF et à l'administrateur."),
     cartes.length ? cartes : h("p", null, "Aucune Église pour l'instant."), piedVersion())); }
 
@@ -434,7 +462,7 @@ async function vueParcours() {
 async function vueEglise() {
   const ex = await st.get("fiches_eglise", structure.id);
   const f = formulaire("fiche_eglise", ex ? ex.reponses : null, async r => { await st.put("fiches_eglise", { id: structure.id, reponses: r, le: new Date().toISOString() }); toast("Fiche Église enregistrée"); location.hash = "#/suivi"; }, "Enregistrer la fiche Église", "eglise:" + structure.id);
-  $app.replaceChildren(entete(), menu("eglise"), h("div", { class: "fiche" }, h("h2", { class: "t" }, "Fiche Église"), modele("fiche_eglise").intro ? h("p", { class: "avert" }, modele("fiche_eglise").intro) : null, f), piedVersion());
+  $app.replaceChildren(entete(), menu("eglise"), h("div", { class: "fiche" }, ban("eglise"), h("h2", { class: "t" }, "Fiche Église"), modele("fiche_eglise").intro ? h("p", { class: "avert" }, modele("fiche_eglise").intro) : null, f), piedVersion());
 }
 
 /* ---------- administration ---------- */
@@ -536,7 +564,7 @@ async function vueAdmin() {
         await st.put("structures", { id, nom: sNom.value.trim(), adresse: sAdr.value.trim(), feebf: true, attendues: Math.max(0, +sAtt.value || 0), objectifPct: S.participation.objectifPct, plan: [], planValideLe: "", creeLe: new Date().toISOString() });
         toast("Église créée"); vueAdmin(); } }, "Créer l'Église"),
       h("p", { class: "aide" }, "Les données de cette Église seront réelles : elles ne se mélangent jamais avec la démonstration."))] : [];
-  $app.replaceChildren(entete(), menu("admin"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Administration"), adm ? [h("h3", { class: "t" }, "Vue d'ensemble des Églises"), h("div", { id: "tdb" }, h("p", { class: "petit-gris" }, "Chargement…"))] : null, await alerteConservation(), blocEglises,
+  $app.replaceChildren(entete(), menu("admin"), h("div", { class: "wrap" }, ban("admin"), h("h2", { class: "t" }, "Administration"), adm ? [h("h3", { class: "t" }, "Vue d'ensemble des Églises"), h("div", { id: "tdb" }, h("p", { class: "petit-gris" }, "Chargement…"))] : null, await alerteConservation(), blocEglises,
     h("h3", { class: "t" }, "Comptes et droits"), h("div", { class: "carte", style: "overflow:auto" }, h("table", { class: "liste" }, h("tr", null, h("th", null, "Nom"), h("th", null, "E-mail"), h("th", null, "Rôle"), h("th", { class: "cache" }, reel ? "Église" : "Droits"), reel ? h("th", null, "") : null), ligneUsers)),
     reel ? [h("h3", { class: "t" }, "Ajouter plusieurs personnes d'un coup"), blocLot] : null,
     h("h3", { class: "t" }, reel ? "Donner des droits à une personne" : "Ajouter un compte"), blocUser,
@@ -605,6 +633,7 @@ function vueGuide() {
   });
   const fich = "docs/mode-emploi-" + nom;
   $app.replaceChildren(entete(), menu("guide"), h("div", { class: "fiche guide" },
+    ban("guide"),
     h("h2", { class: "t" }, g.titre), h("p", { class: "gsous" }, g.sousTitre),
     h("div", { class: "gbtn" }, h("a", { class: "btn petit", href: fich + ".pdf", target: "_blank", rel: "noopener" }, ic("pdf", "bi"), "Télécharger en PDF"),
       h("a", { class: "btn petit sec", href: fich + ".docx", download: "" }, ic("word", "bi"), "Télécharger en Word"),
@@ -616,8 +645,20 @@ function vueGuide() {
 }
 
 /* ---------- routeur ---------- */
+function squelette() {
+  const b = (c, st) => h("div", { class: "sq " + (c || ""), style: st || "" });
+  return h("div", { class: "wrap sq-wrap", "aria-busy": "true", "aria-label": "Chargement en cours" }, b("sq-ban"), b("sq-t"), h("div", { class: "cartes4" }, b("sq-k"), b("sq-k"), b("sq-k"), b("sq-k")), b("sq-c"), b("sq-c", "height:120px"));
+}
+function fete() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cle = "acf:fete:" + (structure && structure.id); try { if (sessionStorage.getItem(cle)) return; sessionStorage.setItem(cle, "1"); } catch (e) { }
+  const cols = ["#FFD36E", "#FF8FB1", "#0F8F83", "#5B3FD0", "#F59E42"], box = h("div", { class: "fete", "aria-hidden": "true" });
+  for (let i = 0; i < 28; i++) box.appendChild(h("i", { style: "left:" + (Math.random() * 100) + "%;background:" + cols[i % 5] + ";animation-delay:" + (Math.random() * .5) + "s;--dx:" + Math.round(Math.random() * 120 - 60) + "px" }));
+  document.body.appendChild(box); setTimeout(() => box.remove(), 3200);
+}
 async function route() {
-  document.body.classList.remove("mode-affiche");
+  document.body.classList.remove("mode-affiche", "mb", "q-focus");
+  { const rep = $app.firstChild; setTimeout(() => { if ($app.firstChild === rep && !sessionStorage.getItem("acf:session")) $app.replaceChildren(squelette()); }, 200); }
   const p = location.hash.replace(/^#\/?/, "").split("/");
   if (p[0] === "f" || p[0] === "s") {                  // pages publiques (membres) : la démonstration reste dans le navigateur, les vraies Églises vont dans la base
     const sid = p[1] || S.demo.structure.id, dem = sid === S.demo.structure.id;
@@ -651,5 +692,5 @@ async function route() {
 }
 addEventListener("hashchange", route); addEventListener("load", route);
 ACF.debug = { route };
-ACF.recolteTs = recolteTs; ACF.api = { S, st, h, ic, chantier, $app, formulaire, entete, menu, piedVersion, copier, baseUrl, droit, visite, get session() { return session; }, comptages, graphConfig, questions, modele, get structure() { return structure; }, set structure(v) { structure = v; }, toast, YEAR, COUL };
+ACF.recolteTs = recolteTs; ACF.api = { S, st, h, ic, ban, squelette, chantier, $app, formulaire, entete, menu, piedVersion, copier, baseUrl, droit, visite, get session() { return session; }, comptages, graphConfig, questions, modele, get structure() { return structure; }, set structure(v) { structure = v; }, toast, YEAR, COUL };
 })();

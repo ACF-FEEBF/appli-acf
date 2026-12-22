@@ -7,6 +7,34 @@ const COLS = ["#F8D4D4", "#FCE8C8", "#DDF1E4", "#B5E3C9"];
 const addMois = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setMonth(d.getMonth() + n); return d.toISOString().slice(0, 10); };
 const fr = iso => iso ? new Date(iso + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }).replace(/(^|\s)1 (?=[a-zéèû])/, "$11er ") : "—";
 const auj = () => new Date().toISOString().slice(0, 10);
+const ymd = iso => iso.replace(/-/g, "");
+const jourSuiv = iso => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10); };
+const icsTxt = t => String(t).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+function calendrier(s, E) {   // fichier .ics : un rendez-vous « journée entière » par échéance, avec rappels 7 jours et 1 jour avant — gratuit, aucun serveur
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, ""), L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//appli AcF//FR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+  E.forEach((n, i) => { const j = addMois(s.planValideLe, n);
+    L.push("BEGIN:VEVENT", "UID:acf-" + s.id + "-" + n + "@appli-acf", "DTSTAMP:" + stamp, "DTSTART;VALUE=DATE:" + ymd(j), "DTEND;VALUE=DATE:" + ymd(jourSuiv(j)),
+      "SUMMARY:" + icsTxt("Point d'étape à " + n + " mois — " + s.nom), "DESCRIPTION:" + icsTxt("Accompagnement fédératif, phase 2 : suivi à " + n + " mois. Ouvrir l'appli AcF, rubrique Suivi."),
+      "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Point d'étape dans 7 jours", "TRIGGER:-P7D", "END:VALARM", "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Point d'étape demain", "TRIGGER:-P1D", "END:VALARM", "END:VEVENT"); });
+  L.push("END:VCALENDAR");
+  const a = h("a", { href: URL.createObjectURL(new Blob([L.join("\r\n")], { type: "text/calendar;charset=utf-8" })), download: "echeances-suivi.ics" }); document.body.appendChild(a); a.click(); a.remove(); A.toast("Calendrier téléchargé : ouvrez le fichier pour l'ajouter");
+}
+function ouvrirRappel(s, n) {   // rappel MANUEL : un membre de l'AcF clique, le message est prêt à copier ou à envoyer (gratuit, aucun envoi automatique)
+  const z = document.getElementById("zone-rappel"); if (!z) return;
+  const d = addMois(s.planValideLe, n), base = A.baseUrl(), lm = base + "#/s/" + s.id + "/" + n, lr = base + "#/phase2/resp/" + n;
+  const txt = "Bonjour ! Le point d'étape à " + n + " mois de l'accompagnement de " + s.nom + " est prévu autour du " + fr(d) + ".\n\n1) Merci de remplir votre section responsable (connexion avec votre compte) : " + lr + "\n2) Merci de transmettre aux membres ce court questionnaire : " + lm + "\n\nMerci beaucoup, et bon chemin ensemble !";
+  const ta = h("textarea", { class: "champ-i", rows: 9, "aria-label": "Message de rappel", style: "width:100%" }, txt);
+  const objet = "Point d'étape à " + n + " mois — " + s.nom;
+  z.replaceChildren(h("div", { class: "carte" }, h("h3", { class: "t", style: "margin-top:0" }, "Rappel pour le point d'étape à " + n + " mois"),
+    h("p", { class: "petit-gris" }, "Aucun envoi automatique : vous relisez, vous modifiez si vous voulez, puis vous envoyez vous-même."), ta,
+    h("div", { class: "btns", style: "margin-top:10px" },
+      h("button", { class: "btn", onclick: () => A.copier(ta.value, "Message copié") }, "Copier le message"),
+      h("a", { class: "btn sec", href: "mailto:?subject=" + encodeURIComponent(objet) + "&body=" + encodeURIComponent(ta.value), onclick: e => { e.currentTarget.href = "mailto:?subject=" + encodeURIComponent(objet) + "&body=" + encodeURIComponent(ta.value); } }, "Ouvrir ma messagerie"),
+      h("a", { class: "btn sec", target: "_blank", rel: "noopener", href: "#", onclick: e => { e.currentTarget.href = "https://wa.me/?text=" + encodeURIComponent(ta.value); } }, "WhatsApp"),
+      h("button", { class: "btn sec", onclick: () => z.replaceChildren() }, "Fermer"))));
+  z.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+function prochaine(s, E) { if (!s.planValideLe) return null; const t = auj(); for (const n of E) { const j = addMois(s.planValideLe, n); if (j >= t) return { n, j, d: Math.round((new Date(j + "T12:00:00") - new Date(t + "T12:00:00")) / 864e5) }; } return null; }
 const signes = () => A.questions("suivi_membres").find(q => q.id === "signes").lignes;
 const moy = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 
@@ -49,6 +77,7 @@ function badgeEch(n, s, nbM, resp, acf) {
     ouvert ? h("div", { class: "btns" },
       h("button", { class: "btn petit sec", onclick: () => A.copier(A.baseUrl() + "#/s/" + s.id + "/" + n, "Lien du suivi à " + n + " mois copié") }, "Lien pour les membres"),
       A.droit("suivi_resp") ? h("a", { class: "btn petit", href: "#/phase2/resp/" + n }, "Section responsable") : null,
+      A.droit("suivi_acf") ? h("button", { class: "btn petit sec", onclick: () => ouvrirRappel(s, n) }, "Préparer un rappel") : null,
       A.droit("suivi_acf") ? h("a", { class: "btn petit sec", href: "#/phase2/acf/" + n }, acf ? "Notes ACF ✓" : "Notes ACF") : null) : null);
 }
 
@@ -74,10 +103,12 @@ async function vue(p1, p2) {
   const resp = get("resp", sel), acf = get("acf", sel);
   const obs = resp ? plan.map(t => [t, resp.reponses.actions[t]]).filter(x => x[1] && (x[1].obstacle || x[1].aide)) : [];
 
-  $app.replaceChildren(A.entete(), A.menu("phase2"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Suivi de la phase 2"), A.chantier("phase2"), 
+  $app.replaceChildren(A.entete(), A.menu("phase2"), h("div", { class: "wrap" }, A.ban("phase2"), h("h2", { class: "t" }, "Suivi de la phase 2"), A.chantier("phase2"), 
     h("p", { class: "avert" }, "La phase 2 commence le jour où l'Église valide son plan d'action. Les échéances sont calculées à partir de cette date."),
-    h("div", { class: "carte" }, h("b", null, "Plan d'action validé le : "), h("input", { class: "champ-i", style: "max-width:220px;display:inline-block", type: "date", value: s.planValideLe || "", disabled: !A.droit("suivi_acf"), onchange: async e => { s.planValideLe = e.target.value; await st.put("structures", s); A.toast("Date enregistrée"); vue(); } }),
+    h("div", { class: "carte" }, h("b", null, "Plan d'action validé le : "), h("input", { class: "champ-i", "aria-label": "Date de validation du plan d'action", style: "max-width:220px;display:inline-block", type: "date", value: s.planValideLe || "", disabled: !A.droit("suivi_acf"), onchange: async e => { s.planValideLe = e.target.value; await st.put("structures", s); A.toast("Date enregistrée"); vue(); } }),
       h("span", { class: "fl", style: "margin-left:10px" }, "Échéances de suivi : " + E.join(", ") + " mois")),
+    s.planValideLe ? (() => { const pr = prochaine(s, E); return h("div", { class: "carte rap" }, h("div", null, h("b", null, pr ? "Prochain point d'étape : " + pr.n + " mois, le " + fr(pr.j) : "Tous les points d'étape sont passés"), pr ? h("div", { class: "petit-gris" }, pr.d === 0 ? "C'est aujourd'hui." : pr.d === 1 ? "C'est demain." : "Dans " + pr.d + " jours.") : null), h("div", { class: "btns" }, pr && A.droit("suivi_acf") ? h("button", { class: "btn", onclick: () => ouvrirRappel(s, pr.n) }, "Préparer le rappel") : null, h("button", { class: "btn sec", onclick: () => calendrier(s, E) }, "Ajouter les échéances à mon calendrier"))); })() : null,
+    h("div", { id: "zone-rappel" }),
     s.planValideLe ? h("div", { class: "frise" }, E.map(n => badgeEch(n, s, mem(n).length, get("resp", n), get("acf", n)))) : h("p", { class: "avert" }, "Le plan d'action n'est pas encore validé : les dates des suivis seront calculées dès que vous aurez saisi sa date de validation ci-dessus."),
     ouv.length ? [h("h3", { class: "t" }, "Où en est le plan d'action ?"), h("div", { class: "carte", style: "overflow:auto" }, tabPlan),
       h("h3", { class: "t" }, "Évolution des 9 signes de croissance"), h("div", { class: "carte", style: "overflow:auto" }, h("p", { class: "fl" }, "Moyenne des réponses des membres. ▲ progrès · ▼ recul · = stable."), h("p", { class: "fl" }, "Les 9 signes et leurs quatre niveaux (de « Très fort » à « Très faible ») reprennent l'Annexe 5 de la Méthodologie visiteurs de l'Accompagnement fédératif." + (s.id === S.demo.structure.id ? " Dans cette démonstration, les réponses des membres sont fictives." : "")), tabSignes, cv),

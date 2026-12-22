@@ -33,7 +33,7 @@ ACF.docs = (function () {
         doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(138, 132, 163); doc.text(st.nom + " · Confidentiel", 15, 289); doc.text("Page " + (p - 1) + " sur " + tot, 195, 289, { align: "right" }); }
       const q = Q[k], c = api.comptages(F, q), gc = api.graphConfig(q, c), cv = document.createElement("canvas");
       const hpx = gc.horiz ? Math.max(380, c.lab.length * 34 + 70) : 460; cv.width = 1000; cv.height = hpx; gc.cfg.options.responsive = false; gc.cfg.options.maintainAspectRatio = false; gc.cfg.options.animation = false;
-      gc.cfg.options.devicePixelRatio = 1; gc.cfg.options.font = { size: 18 }; new Chart(cv, gc.cfg);
+      gc.cfg.options.devicePixelRatio = 1; gc.cfg.options.font = { size: 18 }; gc.cfg.options.color = "#241F3A"; if (gc.cfg.type !== "doughnut" && gc.cfg.type !== "pie") { const x = (gc.cfg.options.scales = gc.cfg.options.scales || {}); for (const a of ["x", "y"]) { x[a] = x[a] || {}; x[a].ticks = Object.assign({ color: "#241F3A" }, x[a].ticks); x[a].grid = Object.assign({ color: "rgba(0,0,0,.1)" }, x[a].grid); } } new Chart(cv, gc.cfg);
       const top = 28 + (k % 2) * 132, hmm = Math.min(96, 180 * hpx / 1000);
       doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(...NUIT); doc.text(q.label.replace(/\s*\(plusieurs.*\)\.?/, "").replace(/\.$/, ""), 15, top, { maxWidth: 140 });
       const badge = q.graph === "resultat" ? "Résultat" : "Tendance"; doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(...(q.graph === "resultat" ? [11, 107, 99] : [63, 54, 181])); doc.text(badge, 195, top, { align: "right" });
