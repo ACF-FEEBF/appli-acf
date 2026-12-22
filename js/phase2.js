@@ -1,11 +1,11 @@
-/* Phase 2 : suivi à 3, 6, 9 et 12 mois. Tout vient des réglages (échéances, textes, droits). Données de démo FICTIVES. */
+/* Phase 2 : suivi tous les 3 mois pendant 24 mois. Tout vient des réglages (échéances, textes, droits). Données de démo FICTIVES. */
 ACF.p2 = (function () {
 const A = ACF.api, S = A.S, st = A.st, h = A.h, $app = A.$app;
 const NIV = () => S.suivi.niveauxSignes, score = n => NIV().length - NIV().indexOf(n);
 const nomNiv = m => NIV()[NIV().length - Math.max(1, Math.min(NIV().length, Math.round(m)))];
 const COLS = ["#F8D4D4", "#FCE8C8", "#DDF1E4", "#B5E3C9"];
 const addMois = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setMonth(d.getMonth() + n); return d.toISOString().slice(0, 10); };
-const fr = iso => iso ? new Date(iso + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "—";
+const fr = iso => iso ? new Date(iso + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }).replace(/(^|\s)1 (?=[a-zéèû])/, "$11er ") : "—";
 const auj = () => new Date().toISOString().slice(0, 10);
 const signes = () => A.questions("suivi_membres").find(q => q.id === "signes").lignes;
 const moy = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;

@@ -1,7 +1,7 @@
 /* ===== RÉGLAGES : tout ce qui peut évoluer est ici, rien n'est codé en dur ailleurs ===== */
 window.ACF = window.ACF || {};
 ACF.SETTINGS = {
-  app: { nom: "appli AcF", devise: "une équipe pour marcher ensemble", version: "1.6.1", versionAide: "1.5", versionBulles: "1.6.0",
+  app: { nom: "appli AcF", devise: "une équipe pour marcher ensemble", version: "1.6.2", versionAide: "1.5", versionBulles: "1.6.0",
          comite: "Accompagnement fédératif", federation: "Fédération des Églises Évangéliques Baptistes de France", logo: true },
   mode: "demo",                      // mode de départ ; la connexion réelle (Firebase) est proposée sur l'écran d'accueil
   firebase: {                         // configuration publique du projet Firebase (ce n'est pas un secret : la protection vient des règles de sécurité)
@@ -28,7 +28,7 @@ ACF.SETTINGS = {
       { rub: "suivi", icone: "collecte", titre: "Récolte (phase 1)", texte: "Suivez l'arrivée des fiches des membres, relancez ceux qui n'ont pas répondu et traitez les alertes de cohérence.", cible: "[data-rub=suivi]", droit: "suivi_fiches", pointe: "debut" },
       { rub: "resultats", icone: "resultats", titre: "Résultats", texte: "Les graphiques de l'Église, avec leurs étiquettes « Tendance » ou « Résultat », l'export Excel et, selon vos droits, les documents PDF et Word à imprimer.", cible: "[data-rub=resultats]", droit: "analyse", pointe: "debut" },
       { rub: "eglise", icone: "eglise", titre: "Fiche Église", texte: "Les questions sur l'Église elle-même : foyers, activités, finances, environnement. Elles s'enregistrent étape par étape.", cible: "[data-rub=eglise]", droit: "fiche_eglise", pointe: "debut" },
-      { rub: "phase2", icone: "suivi", titre: "Suivi (phase 2)", texte: "Après le plan d'action : un point d'étape à 3, 6, 9 et 12 mois, avec l'avancement des priorités et l'évolution des signes de croissance.", cible: "[data-rub=phase2]", droit: "suivi_phase2", pointe: "debut" },
+      { rub: "phase2", icone: "suivi", titre: "Suivi (phase 2)", texte: "Après le plan d'action : un point d'étape tous les 3 mois pendant 24 mois, avec l'avancement des priorités et l'évolution des signes de croissance.", cible: "[data-rub=phase2]", droit: "suivi_phase2", pointe: "debut" },
       { rub: "parcours", icone: "suivi", titre: "Parcours des Églises", texte: "L'historique, sans aucune donnée personnelle, de l'accompagnement de chaque Église : dates de la récolte, du plan d'action et des suivis, et durée totale.", cible: "[data-rub=parcours]", droit: "suivi_acf", pointe: "debut", nouveau: true },
       { rub: "admin", icone: "admin", titre: "Administration", texte: "Créez les comptes et choisissez leurs droits, consultez la trace des corrections.", cible: "[data-rub=admin]", droit: "administration", pointe: "debut" },
       { titre: "Votre mode d'emploi", texte: "Un guide pas à pas, avec des images, rédigé pour votre type de compte. Lisez-le quand vous voulez, imprimez-le ou téléchargez-le en PDF ou en Word.", cible: "[data-rub=guide]", pointe: "debut", nouveau: true },
@@ -154,7 +154,7 @@ ACF.SETTINGS = {
   },
   /* Pages en construction : un bandeau jaune à traitillés rouges s'affiche sur ces rubriques (clé = nom de la rubrique) */
   chantiers: { phase2: "Page en construction : à travailler, compléter et valider par l'équipe de l'AcF. Les textes, questions et échéances sont une base de départ ; les données sont fictives." },
-  /* ---- Phase 2 : suivi à 3, 6, 9 et 12 mois (base générique, à valider avec l'ACF) ---- */
+  /* ---- Phase 2 : suivi tous les 3 mois pendant 24 mois (base générique, à valider avec l'ACF) ---- */
   suivi: { echeancesMois: [3, 6, 9, 12, 15, 18, 21, 24], niveauxSignes: ["Très fort", "Fort", "Faible", "Très faible"], statutsActions: ["pas commencée", "en cours", "réalisée", "abandonnée"] },
   modeles_suivi: {
     suivi_membres: { titre: "Suivi de l'Église", version: 1, intro: "Quelques minutes pour dire où en est votre Église depuis sa journée d'Église.", sections: [

@@ -6,7 +6,7 @@ ACF.docs = (function () {
   const imgBytes = async url => new Uint8Array(await (await fetch(url)).arrayBuffer());
   const sauver = (blob, nom) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nom; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
   const propre = s => String(s).replace(/[^\wÀ-ÿ \-]/g, "").trim();
-  const dateFr = () => new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
+  const dateFr = () => new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }).replace(/(^|\s)1 (?=[a-zéèû])/, "$11er ");
   const fiches = () => A().st.find("fiches", f => f.structure === A().structure.id, A().structure.id);
   const nomComplet = f => (f.reponses.prenom + " " + f.reponses.nom).trim();
 
