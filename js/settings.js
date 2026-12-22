@@ -1,7 +1,7 @@
 /* ===== RÉGLAGES : tout ce qui peut évoluer est ici, rien n'est codé en dur ailleurs ===== */
 window.ACF = window.ACF || {};
 ACF.SETTINGS = {
-  app: { nom: "appli AcF", devise: "une équipe pour marcher ensemble", version: "1.3.0", versionAide: "1.2.6",
+  app: { nom: "appli AcF", devise: "une équipe pour marcher ensemble", version: "1.4.0", versionAide: "1.3", versionBulles: "1.4.0",
          comite: "Accompagnement fédératif", federation: "Fédération des Églises Évangéliques Baptistes de France", logo: true },
   mode: "demo",                      // mode de départ ; la connexion réelle (Firebase) est proposée sur l'écran d'accueil
   firebase: {                         // configuration publique du projet Firebase (ce n'est pas un secret : la protection vient des règles de sécurité)
@@ -20,7 +20,7 @@ ACF.SETTINGS = {
   messageRelance: "Bonjour à tous ! Pour préparer l'accompagnement de notre Église, il nous manque encore des fiches. Si vous ne l'avez pas encore fait, merci de remplir la vôtre : {lien}  (environ 5 minutes). Déjà {recues} fiches reçues sur {attendues} : objectif {objectif} %. Merci !",
   aide: {
     bulles: [
-      { titre: "Besoin d'aide ? Je suis là !", texte: "Touchez ce point d'interrogation à tout moment : une aide courte s'affiche tout de suite.", cible: ".btn-aide" },
+      { titre: "Besoin d'aide ? Je suis là !", texte: "Touchez ce point d'interrogation à tout moment : une aide courte s'affiche tout de suite. Pour le guide complet, utilisez « Mode d'emploi » dans le menu.", cible: ".btn-aide", nouveau: true },
       { titre: "Lire plus confortablement", texte: "Le bouton « A+ Texte » agrandit les caractères. Essayez-le !", cible: ".aplus" },
       { titre: "Accueil", texte: "Cliquez ici, ou sur le logo en haut à gauche, pour revenir à cet écran d'accueil à tout moment.", cible: "[data-rub=accueil]", pointe: "debut" },
       { rub: "suivi", icone: "collecte", titre: "Collecte (phase 1)", texte: "Suivez l'arrivée des fiches des membres, relancez ceux qui n'ont pas répondu et traitez les alertes de cohérence.", cible: "[data-rub=suivi]", droit: "suivi_fiches", pointe: "debut" },
@@ -28,6 +28,7 @@ ACF.SETTINGS = {
       { rub: "eglise", icone: "eglise", titre: "Fiche Église", texte: "Les questions sur l'Église elle-même : foyers, activités, finances, environnement. Elles s'enregistrent étape par étape.", cible: "[data-rub=eglise]", droit: "fiche_eglise", pointe: "debut" },
       { rub: "phase2", icone: "suivi", titre: "Suivi (phase 2)", texte: "Après le plan d'action : un point d'étape à 3, 6, 9 et 12 mois, avec l'avancement des priorités et l'évolution des signes de croissance.", cible: "[data-rub=phase2]", droit: "suivi_phase2", pointe: "debut" },
       { rub: "admin", icone: "admin", titre: "Administration", texte: "Créez les comptes et choisissez leurs droits, consultez la trace des corrections.", cible: "[data-rub=admin]", droit: "administration", pointe: "debut" },
+      { titre: "Votre mode d'emploi", texte: "Un guide pas à pas, avec des images, rédigé pour votre type de compte. Lisez-le quand vous voulez, imprimez-le ou téléchargez-le en PDF ou en Word.", cible: "[data-rub=guide]", pointe: "debut", nouveau: true },
       { titre: "Installer l'appli", texte: "Installez l'appli sur votre téléphone, votre tablette ou votre ordinateur : elle s'ouvre comme une application et se met à jour toute seule. Cliquez ici pour la marche à suivre selon votre appareil.", cible: "#carte-installer" },
       { titre: "Se déconnecter", texte: "Pensez à vous déconnecter en fin de séance, surtout sur un ordinateur partagé.", cible: "[data-rub=deconnexion]" }
     ],

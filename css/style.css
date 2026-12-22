@@ -254,3 +254,26 @@ h3.t img.ni{width:34px;height:34px;margin:-6px 10px -6px 0}
 .btn.sec img.bi{box-shadow:none}
 @media(max-width:720px){.accgrid{grid-template-columns:1fr}.hero.acc-hero{aspect-ratio:4/4.4}.hero.acc-hero h1{font-size:2.3rem}.nav{overflow:visible}}
 @media print{body{background:#fff!important}.acc,.btn img{display:none!important}}
+
+/* v1.4.0 — mode d'emploi */
+.guide{max-width:820px}
+.guide .gsous{color:var(--gris);margin-top:-6px;font-size:1.05rem}
+.gbtn{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.gint{font-style:italic;color:var(--gris)}
+.gtoc ol{margin:8px 0 0 20px;padding:0;line-height:1.7}
+.gtoc a{color:var(--nuit2);font-weight:700}
+.guide .g1{font-family:"Cormorant Garamond",Georgia,serif;font-size:1.7rem;color:var(--nuit2);margin:34px 0 8px;scroll-margin-top:12px}
+.guide .g2{color:#0E8C8C;font-size:1.15rem;margin:20px 0 6px}
+.guide p,.guide li{line-height:1.6}
+.gfig{margin:14px auto;text-align:center}
+.gfig img{max-width:100%;height:auto;border-radius:12px;box-shadow:0 0 0 1px var(--ligne),0 6px 18px rgba(35,27,102,.08)}
+.gfig figcaption{font-size:.85rem;color:var(--gris);font-style:italic;margin-top:6px}
+.gphoto{display:flex;gap:16px;align-items:center;margin:12px 0}
+.gphoto img{width:150px;border-radius:12px;flex:none}
+.gcode{font-family:"Courier New",monospace;color:var(--nuit2);word-break:break-all;margin-left:14px}
+.gnote{margin:14px 0;padding:10px 14px;border-left:5px solid #0E8C8C;background:#fff;border-radius:6px;box-shadow:inset 0 0 0 1px var(--ligne)}
+.gnote.alerte{border-left-color:#D9601A}.gnote.alerte b{color:#D9601A}
+.gnote.construction{border:2px dashed #C0182B}.gnote.construction b{color:#C0182B}
+.bulle2 .nouv{display:inline-block;background:#D9601A;color:#fff;font-weight:800;font-size:.75rem;border-radius:999px;padding:2px 10px;margin-bottom:4px}
+@media(max-width:560px){.gphoto{flex-direction:column;align-items:flex-start}.gphoto img{width:60%}}
+@media print{.guide .gbtn{display:none!important}.gfig{break-inside:avoid}.guide .g1{break-after:avoid}.gtoc{display:none}}

@@ -27,7 +27,7 @@ function entete(titreAide) {
 }
 const ic = (n, c) => h("img", { class: c || "ic", src: "img/ic-" + n + ".png", alt: "", "aria-hidden": "true" });
 function menu(actif) {
-  const it = [["accueil", "Accueil", null, "accueil"], ["suivi", "Collecte (phase 1)", "suivi_fiches", "collecte"], ["resultats", "Résultats", "analyse", "resultats"], ["eglise", "Fiche Église", "fiche_eglise", "eglise"], ["phase2", "Suivi (phase 2)", "suivi_phase2", "suivi"], ["admin", "Administration", "administration", "admin"]].filter(x => !x[2] || droit(x[2]));
+  const it = [["accueil", "Accueil", null, "accueil"], ["suivi", "Collecte (phase 1)", "suivi_fiches", "collecte"], ["resultats", "Résultats", "analyse", "resultats"], ["eglise", "Fiche Église", "fiche_eglise", "eglise"], ["phase2", "Suivi (phase 2)", "suivi_phase2", "suivi"], ["admin", "Administration", "administration", "admin"], ["guide", "Mode d'emploi", null, "visite"]].filter(x => !x[2] || droit(x[2]));
   return h("div", { class: "nav" }, it.map(x => h("a", { href: "#/" + x[0], "data-rub": x[0], class: actif === x[0] ? "on" : "" }, ic(x[3], "ni"), x[1])), h("div", { class: "sp" }),
     h("a", { href: "#/login", "data-rub": "deconnexion", onclick: async e => { e.preventDefault(); const reel = session && session.mode === "fb"; sessionStorage.removeItem("acf:session"); sessionStorage.removeItem("acf:struct"); if (reel) await ACF.fb.signOut(); location.hash = "#/login"; } }, ic("deconnexion", "ni"), "Se déconnecter"));
 }
@@ -42,14 +42,17 @@ function aide() {
 }
 function chantier(cle) { return S.chantiers && S.chantiers[cle] ? h("div", { class: "chantier", role: "note" }, h("span", { class: "pic" }, "🚧"), h("div", null, h("b", null, "Page en construction"), " — " + S.chantiers[cle].replace(/^Page en construction\s*:\s*/, ""))) : null; }
 function visite(force) {                               // bulles d'accueil façon BD : une flèche pointe la rubrique expliquée, une seule fois par compte
-  const cle = "acf:tour:" + session.id; if (!force && localStorage.getItem(cle)) return; let i = 0;
-  const B = S.aide.bulles.filter(b => (!b.droit || droit(b.droit)) && (!b.cible || document.querySelector(b.cible)));
+  const cle = "acf:tour:" + session.id, cleV = "acf:tourv:" + session.id, vue = localStorage.getItem(cle), vv = localStorage.getItem(cleV);
+  const maj = !force && vue && vv !== S.app.versionBulles;                       // visite déjà faite : on ne montre que les nouveautés
+  if (!force && vue && !maj) return; let i = 0;
+  const B = S.aide.bulles.filter(b => (!maj || b.nouveau) && (!b.droit || droit(b.droit)) && (!b.cible || document.querySelector(b.cible)));
+  if (!B.length) { localStorage.setItem(cleV, S.app.versionBulles); return; }
   const voile = h("div", { class: "voile2" }), anneau = h("div", { class: "anneau" }); document.body.append(voile, anneau);
-  const fin = () => { voile.remove(); anneau.remove(); document.querySelectorAll(".bulle2").forEach(x => x.remove()); localStorage.setItem(cle, "1"); };
+  const fin = () => { voile.remove(); anneau.remove(); document.querySelectorAll(".bulle2").forEach(x => x.remove()); localStorage.setItem(cle, "1"); localStorage.setItem(cleV, S.app.versionBulles); };
   const montrer = () => { document.querySelectorAll(".bulle2").forEach(x => x.remove()); if (i >= B.length) return fin();
     const b = B[i], cib = b.cible && document.querySelector(b.cible); if (cib) cib.scrollIntoView({ block: "nearest" });
     const fl = h("div", { class: "fleche" });
-    const bu = h("div", { class: "bulle2" }, fl, h("h4", null, b.titre), h("p", null, b.texte),
+    const bu = h("div", { class: "bulle2" }, fl, (maj ? h("div", { class: "nouv" }, "Nouveau") : null), h("h4", null, b.titre), h("p", null, b.texte),
       h("div", { class: "bas" }, h("span", { style: "color:var(--gris);font-weight:800" }, (i + 1) + " sur " + B.length),
         h("a", { class: "lien", href: "#", onclick: e => { e.preventDefault(); fin(); } }, "Passer"),
         h("button", { class: "btn petit", onclick: () => { i++; montrer(); } }, i + 1 < B.length ? "Suivant" : "Terminer")));
@@ -386,6 +389,35 @@ async function vueAccueil() {
   visite();
 }
 
+
+/* ---------- mode d'emploi (un guide par type de compte, même texte que les documents Word et PDF) ---------- */
+function vueGuide() {
+  const G = ACF.GUIDES, g = session.role === "responsable" ? G.responsable : G.equipe, nom = session.role === "responsable" ? "responsable" : "equipe";
+  const gras = t => { const f = document.createDocumentFragment(); String(t).split("**").forEach((x, i) => { if (x) f.append(i % 2 ? h("b", null, x) : document.createTextNode(x)); }); return f; };
+  const corps = []; let n = 0;
+  g.blocs.forEach(b => {
+    if (b.h === 1) corps.push(h("h2", { class: "g1", id: "g" + (++n) }, b.t));
+    else if (b.h === 2) corps.push(h("h3", { class: "g2" }, b.t));
+    else if (b.p && !b.photo) corps.push(h("p", null, gras(b.p)));
+    else if (b.ul) corps.push(h("ul", null, b.ul.map(x => h("li", null, gras(x)))));
+    else if (b.ol) corps.push(h("ol", null, b.ol.map(x => h("li", null, gras(x)))));
+    else if (b.code) corps.push(h("p", { class: "gcode" }, b.code));
+    else if (b.note) corps.push(h("div", { class: "gnote " + b.kind }, h("b", null, b.kind === "construction" ? "En construction — " : b.kind === "alerte" ? "À retenir — " : "Conseil — "), gras(b.note)));
+    else if (b.img) corps.push(h("figure", { class: "gfig", style: "max-width:" + Math.min(100, Math.round(b.w * 6.4)) + "%" }, h("img", { src: b.img, alt: b.cap, loading: "lazy" }), h("figcaption", null, b.cap)));
+    else if (b.photo) corps.push(h("div", { class: "gphoto" }, h("img", { src: b.photo, alt: "", loading: "lazy" }), h("p", null, gras(b.p))));
+  });
+  const fich = "docs/mode-emploi-" + nom;
+  $app.replaceChildren(entete(), menu("guide"), h("div", { class: "fiche guide" },
+    h("h2", { class: "t" }, g.titre), h("p", { class: "gsous" }, g.sousTitre),
+    h("div", { class: "gbtn" }, h("a", { class: "btn petit", href: fich + ".pdf", target: "_blank", rel: "noopener" }, ic("pdf", "bi"), "Télécharger en PDF"),
+      h("a", { class: "btn petit sec", href: fich + ".docx", download: "" }, ic("word", "bi"), "Télécharger en Word"),
+      h("button", { class: "btn petit sec", onclick: () => print() }, ic("imprimer", "bi"), "Imprimer")),
+    h("p", { class: "gint" }, g.intro),
+    h("div", { class: "gtoc carte" }, h("b", null, "Dans ce guide"), h("ol", null, g.blocs.filter(b => b.h === 1).map((b, i) => h("li", null, h("a", { href: "#", onclick: e => { e.preventDefault(); document.getElementById("g" + (i + 1)).scrollIntoView({ behavior: "smooth", block: "start" }); } }, b.t))))),
+    corps, h("div", { class: "version", style: "text-align:left" }, "aide v" + G.version)));
+  scrollTo(0, 0);
+}
+
 /* ---------- routeur ---------- */
 async function route() {
   const p = location.hash.replace(/^#\/?/, "").split("/");
@@ -406,6 +438,7 @@ async function route() {
   structure = sid ? await st.get("structures", sid) : null;
   if (!structure && sid && session.mode !== "demo") sessionStorage.removeItem("acf:struct");
   session.structure = structure ? structure.id : null;
+  if (p[0] === "guide") return vueGuide();
   if (p[0] === "eglises" && session.mode === "fb" && session.role !== "responsable") return vueEglises();
   if (!structure) {
     if (session.role === "responsable") return vueSansDroits(session, "Aucune Église ne vous est encore attribuée. Écrivez à l'administrateur.");
