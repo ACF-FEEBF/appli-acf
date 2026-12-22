@@ -33,20 +33,43 @@ function recolte(x, auj) {
   const pr = x.recolteProlongee || null;
   return { etat, debut: d, fin: f, reste: f ? nbJours(auj, f) : null, avant: d ? nbJours(auj, d) : null, depuis: f ? nbJours(f, auj) : null, prolong: pr && f && pr.ancienne && f > pr.ancienne ? pr : null }; }
 function bandeauxRecolte(x) {                                    // bandeaux affichés à chaque ouverture de l'appli (Églises, équipe, administrateur, membres)
-  const r = recolte(x), B = [], mot = "récolte d'informations", bn = (cls, ico, titre, txt) => h("div", { class: "bn " + cls, role: "status" }, h("span", { class: "pi", "aria-hidden": "true" }, ico), h("div", null, h("b", null, titre), txt));
+  const r = recolte(x), B = [], mot = "récolte d'informations", bn = (cls, ico, titre, txt) => h("div", { class: "bn " + cls, role: "status" }, pico(ico), h("div", null, h("b", null, titre), txt));
   if (r.etat === "libre") return null;
-  if (r.etat === "avenir") B.push(bn("avenir", "📅", "La " + mot + " commence " + (r.avant === 1 ? "demain" : r.avant <= S.recolte.rappelJours ? "dans " + r.avant + " jours" : "bientôt"), "Elle ouvrira le " + dateLongue(r.debut) + (r.fin ? " et se terminera le " + dateLongue(r.fin) + "." : ".")));
+  if (r.etat === "avenir") B.push(bn("avenir", "calendrier", "La " + mot + " commence " + (r.avant === 1 ? "demain" : r.avant <= S.recolte.rappelJours ? "dans " + r.avant + " jours" : "bientôt"), "Elle ouvrira le " + dateLongue(r.debut) + (r.fin ? " et se terminera le " + dateLongue(r.fin) + "." : ".")));
   if (r.etat === "ouverte") {
-    if (r.prolong) B.push(bn("prolong", "🔄", "La " + mot + " est prolongée", "Nouvelle date limite : " + dateLongue(r.fin) + " (au lieu du " + dateLongue(r.prolong.ancienne) + "). Il est encore temps de remplir votre fiche."));
-    if (r.fin && r.reste <= S.recolte.rappelJours) B.push(bn("alerte", "⏰", r.reste === 0 ? "Dernier jour de la " + mot + " !" : "Plus que " + r.reste + " jour" + (r.reste > 1 ? "s" : "") + " pour la " + mot + " !", "Elle se termine le " + dateLongue(r.fin) + " (dernier jour). Après cette date, il ne sera plus possible de remplir de nouvelle fiche."));
-    else if (!r.prolong) B.push(bn("ok", "🟢", "La " + mot + " est ouverte", (r.debut ? "Depuis le " + dateLongue(r.debut) : "En cours") + (r.fin ? ", jusqu'au " + dateLongue(r.fin) + " (dernier jour)." : ".")));
+    if (r.prolong) B.push(bn("prolong", "reveil", "La " + mot + " est prolongée", "Nouvelle date limite : " + dateLongue(r.fin) + " (au lieu du " + dateLongue(r.prolong.ancienne) + "). Il est encore temps de remplir votre fiche."));
+    if (r.fin && r.reste <= S.recolte.rappelJours) B.push(bn("alerte", "sablier", r.reste === 0 ? "Dernier jour de la " + mot + " !" : "Plus que " + r.reste + " jour" + (r.reste > 1 ? "s" : "") + " pour la " + mot + " !", "Elle se termine le " + dateLongue(r.fin) + " (dernier jour). Après cette date, il ne sera plus possible de remplir de nouvelle fiche."));
+    else if (!r.prolong) B.push(bn("ok", "nuage", "La " + mot + " est ouverte", (r.debut ? "Depuis le " + dateLongue(r.debut) : "En cours") + (r.fin ? ", jusqu'au " + dateLongue(r.fin) + " (dernier jour)." : ".")));
   }
-  if (r.etat === "fermee") B.push(bn("fin", "⛔", "La " + mot + " est terminée", "Elle s'est achevée le " + dateLongue(r.fin) + ". Il n'est plus possible de remplir de nouvelle fiche."));
+  if (r.etat === "fermee") B.push(bn("fin", "archives", "La " + mot + " est terminée", "Elle s'est achevée le " + dateLongue(r.fin) + ". Il n'est plus possible de remplir de nouvelle fiche."));
   return h("div", { class: "bandeaux" }, B); }
 function pastilleRecolte(x) {
   const r = recolte(x), P = { libre: ["ok", "Ouverte"], ouverte: ["ok", "Ouverte"], avenir: ["avenir", "À venir"], fermee: ["ferme", "Fermée"] }[r.etat];
   const sous = r.etat === "libre" ? "sans date limite" : r.etat === "avenir" ? (r.avant === 1 ? "ouvre demain" : "ouvre dans " + r.avant + " jours") : r.etat === "fermee" ? "depuis le " + dateCourte(jourSuivant(r.fin)) : !r.fin ? "" : r.reste === 0 ? "se ferme ce soir" : "se ferme dans " + r.reste + " jour" + (r.reste > 1 ? "s" : "");
   return h("div", null, h("span", { class: "etat " + P[0] }, h("i"), P[1]), h("div", { class: "petit-gris" }, sous)); }
+
+
+/* ---------- sauvegarde avant fermeture, conservation des données ---------- */
+const ajouteMois = (ymd, n) => { const A = ymd.split("-").map(Number), t = new Date(Date.UTC(A[0], A[1] - 1 + n, A[2])); if (t.getUTCDate() !== A[2]) t.setUTCDate(0); return t.toISOString().slice(0, 10); };
+function conservation(x, auj) {                                  // date jusqu'à laquelle les fiches sont gardées : fixée par l'administrateur, sinon fin de récolte + durée par défaut (réglages)
+  auj = auj || ymdParis(); if (x.donneesSupprimeesLe) return { etat: "supprimee", le: x.donneesSupprimeesLe };
+  const fs = Math.max.apply(null, S.suivi.echeancesMois), base = x.planValideLe ? "suivi" : "recolte", fin = x.conservationFin || (x.planValideLe ? ajouteMois(x.planValideLe, fs) : x.recolteFin ? ajouteMois(x.recolteFin, S.conservation.moisParDefaut) : ""); if (!fin) return { etat: "aucune" };
+  const reste = nbJours(auj, fin); return { etat: reste < 0 ? "echue" : reste <= S.conservation.rappelJours ? "proche" : "ok", fin, reste, parDefaut: !x.conservationFin, base }; }
+function rappelSauvegarde(x) {                                   // équipe et administrateur : penser à exporter les réponses avant la fermeture (ou juste après)
+  if (!x || !droit("documents")) return null; const r = recolte(x);
+  const bientot = r.etat === "ouverte" && r.fin && r.reste <= S.recolte.rappelJours, apres = r.etat === "fermee" && r.depuis <= 30;
+  if ((!bientot && !apres) || localStorage.getItem("acf:sauv:" + x.id + ":" + (x.recolteFin || ""))) return null;
+  return h("div", { class: "bandeaux" }, h("div", { class: "bn alerte", role: "status" }, pico("usb"),
+    h("div", null, h("b", null, "Pensez à sauvegarder les réponses"), bientot ? "La récolte d'informations se termine bientôt : faites une copie Excel des réponses reçues. " : "La récolte d'informations est terminée : gardez une copie Excel des réponses. ",
+      h("button", { class: "btn petit", style: "margin-top:8px", onclick: async () => { exporter(await st.find("fiches", f => f.structure === x.id, x.id), x); route(); } }, ic("excel", "bi"), "Sauvegarder maintenant (Excel)")))); }
+async function alerteConservation() {                            // administrateur : les fiches d'une Église arrivent au terme de leur durée de conservation
+  if (!session || session.role !== "admin") return null;
+  const L = (session.mode === "demo" ? [structure] : await st.list("structures")).filter(Boolean), B = [];
+  L.forEach(x => { const c = conservation(x); if (c.etat !== "proche" && c.etat !== "echue") return;
+    B.push(h("div", { class: "bn " + (c.etat === "echue" ? "fin" : "alerte"), role: "status" }, pico("bouclier"),
+      h("div", null, h("b", null, (c.etat === "echue" ? "Durée de conservation dépassée : " : "Conservation des données bientôt échue : ") + x.nom),
+        c.etat === "echue" ? "Les fiches devaient être supprimées le " + dateLongue(c.fin) + ". " : "Les fiches seront à supprimer le " + dateLongue(c.fin) + " (dans " + c.reste + " jour" + (c.reste > 1 ? "s" : "") + "). ", h("a", { class: "lien", href: "#/admin" }, "Ouvrir l'Administration")))); });
+  return B.length ? h("div", { class: "bandeaux" }, B) : null; }
 
 /* ---------- en-tête ---------- */
 function entete(titreAide) {
@@ -59,9 +82,10 @@ function entete(titreAide) {
     h("button", { class: "aplus", onclick: () => { tailleIdx = (tailleIdx + 1) % S.fiches.tailleTexte.length; localStorage.setItem("acf:taille", tailleIdx); document.documentElement.style.fontSize = S.fiches.tailleTexte[tailleIdx] + "%"; } }, "A+ Texte"),
     h("button", { class: "btn-aide", "aria-label": "Aide", onclick: aide }, "?"));
 }
+const pico = n => h("span", { class: "pi", "aria-hidden": "true" }, /^[a-z]+$/.test(n) ? h("img", { class: "pic", src: "img/ic-" + n + ".png", alt: "" }) : n);
 const ic = (n, c) => h("img", { class: c || "ic", src: "img/ic-" + n + ".png", alt: "", "aria-hidden": "true" });
 function menu(actif) {
-  const it = [["accueil", "Accueil", null, "accueil"], ["suivi", "Récolte (phase 1)", "suivi_fiches", "collecte"], ["resultats", "Résultats", "analyse", "resultats"], ["eglise", "Fiche Église", "fiche_eglise", "eglise"], ["phase2", "Suivi (phase 2)", "suivi_phase2", "suivi"], ["admin", "Administration", "administration", "admin"], ["guide", "Mode d'emploi", null, "visite"]].filter(x => !x[2] || droit(x[2]));
+  const it = [["accueil", "Accueil", null, "accueil"], ["suivi", "Récolte (phase 1)", "suivi_fiches", "collecte"], ["resultats", "Résultats", "analyse", "resultats"], ["eglise", "Fiche Église", "fiche_eglise", "eglise"], ["phase2", "Suivi (phase 2)", "suivi_phase2", "suivi"], ["parcours", "Parcours des Églises", "suivi_acf", "suivi"], ["reglages", "Réglages", "suivi_acf", "admin"], ["admin", "Administration", "administration", "admin"], ["guide", "Mode d'emploi", null, "visite"]].filter(x => !x[2] || droit(x[2]));
   return h("div", { class: "nav" }, it.map(x => h("a", { href: "#/" + x[0], "data-rub": x[0], class: actif === x[0] ? "on" : "" }, ic(x[3], "ni"), x[1])), h("div", { class: "sp" }),
     h("a", { href: "#/login", "data-rub": "deconnexion", onclick: async e => { e.preventDefault(); const reel = session && session.mode === "fb"; sessionStorage.removeItem("acf:session"); sessionStorage.removeItem("acf:struct"); if (reel) await ACF.fb.signOut(); location.hash = "#/login"; } }, ic("deconnexion", "ni"), "Se déconnecter"));
 }
@@ -207,15 +231,24 @@ function verifier(cs) { let ok = true;
   return ok; }
 function lire(cs) { const r = {}; cs.forEach(c => { const v = c.get(); if (c.complexe) { r[c.q.id] = v.v; if (v.autre) r[c.q.id + "_autre"] = v.autre; } else r[c.q.id] = v; }); return r; }
 
-function formulaire(mid, init, onSend, libelle) {
-  const M = modele(mid), steps = M.sections, all = []; let cur = 0; const r0 = init || {};
+function formulaire(mid, init, onSend, libelle, cleBrouillon) {
+  const M = modele(mid), steps = M.sections, all = []; let cur = 0; const r0 = Object.assign({}, init || {});
+  const KB = cleBrouillon ? "acf:brouillon:" + cleBrouillon : null; let repris = false, touche = false, tmr;      // brouillon : gardé sur l'appareil, jamais envoyé avant le clic final
+  if (KB) { try { const b = JSON.parse(localStorage.getItem(KB) || "null"); if (b && b.r) { Object.assign(r0, b.r); cur = Math.min(b.step || 0, steps.length - 1); repris = true; } } catch (e) { } }
   const zone = h("div"), prog = h("div", { class: "etapes" }); const barre = h("div", { class: "barre" }, h("i"));
   const secs = steps.map(sec => sec.questions.map(q => { const c = champ(q, r0[q.id], r0[q.id + "_autre"]); all.push(c); return c; }));
   function afficher() { zone.replaceChildren(h("h3", { class: "t" }, steps[cur].titre), ...secs[cur].map(c => c.el),
       h("div", { class: "nav-fiche" }, cur > 0 ? h("button", { class: "btn sec", onclick: () => { cur--; afficher(); scrollTo(0, 0); } }, "← Retour") : h("span"),
-        cur < steps.length - 1 ? h("button", { class: "btn", onclick: () => { if (verifier(secs[cur])) { cur++; afficher(); scrollTo(0, 0); } } }, "Suivant →") : h("button", { class: "btn vert", onclick: () => { if (verifier(secs[cur])) onSend(lire(all)); else toast("Une question attend votre réponse"); } }, libelle || "Envoyer")));
-    prog.replaceChildren("Étape " + (cur + 1) + " sur " + steps.length, barre); barre.firstChild.style.width = ((cur + 1) / steps.length * 100) + "%"; }
-  afficher(); return h("div", null, prog, zone);
+        cur < steps.length - 1 ? h("button", { class: "btn", onclick: () => { if (verifier(secs[cur])) { cur++; afficher(); scrollTo(0, 0); } } }, "Suivant →") : h("button", { class: "btn vert", onclick: () => { if (verifier(secs[cur])) Promise.resolve(onSend(lire(all))).then(() => { if (KB) localStorage.removeItem(KB); }); else toast("Une question attend votre réponse"); } }, libelle || "Envoyer")));
+    prog.replaceChildren("Étape " + (cur + 1) + " sur " + steps.length, barre); barre.firstChild.style.width = ((cur + 1) / steps.length * 100) + "%"; if (touche) garder(); }
+  const garder = () => { if (!KB) return; try { localStorage.setItem(KB, JSON.stringify({ r: lire(all), step: cur, le: Date.now() })); } catch (e) { } };
+  const info = KB ? h("div", { class: "brouillon", role: "note" }, pico("usb"),
+    h("div", null, repris ? [h("b", null, "Brouillon retrouvé. "), "Vous reprenez là où vous vous étiez arrêté(e). "] : null, "Vos réponses sont gardées automatiquement ", h("b", null, "sur cet appareil"), " pendant que vous écrivez. Pour les retrouver plus tard, rouvrez ce même lien sur ", h("b", null, "le même téléphone ou ordinateur"), ". Elles ne sont envoyées qu'au clic final."),
+    repris ? h("button", { class: "btn petit sec", onclick: () => { if (confirm("Effacer ce brouillon et recommencer à zéro ?")) { localStorage.removeItem(KB); route(); } } }, "Effacer et recommencer") : null) : null;
+  const racine = h("div", null, info, prog, zone);
+  const noter = () => { touche = true; clearTimeout(tmr); tmr = setTimeout(garder, 500); };
+  racine.addEventListener("input", noter); racine.addEventListener("change", noter);
+  afficher(); return racine;
 }
 const css_etapes = document.createElement("style"); css_etapes.textContent = ".etapes{display:flex;gap:10px;align-items:center;margin:14px 4px 6px;font-weight:800;color:var(--nuit2)}.barre{flex:1;height:14px;background:#fff;border-radius:99px;box-shadow:inset 0 0 0 2px var(--ligne);overflow:hidden}.barre i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#FF8FB1,#F59E42)}"; document.head.append(css_etapes);
 
@@ -237,7 +270,7 @@ async function vueFiche(sid, token) {
     const nom = (r.prenom + " " + r.nom).trim();
     const obj = exist ? Object.assign({}, exist, { reponses: r, modifieLe: new Date().toISOString() }) : (tk => ({ id: tk, structure: sid, token: tk, reponses: r, le: new Date().toISOString() }))(st.token());
     await st.put("fiches", obj, exist ? nom + " (lien personnel)" : nom); merci(obj, !!exist);
-  }, exist ? "Enregistrer mes corrections" : "Envoyer ma fiche");
+  }, exist ? "Enregistrer mes corrections" : "Envoyer ma fiche", exist ? null : "fiche:" + sid);
   $app.replaceChildren(entete(), h("div", { class: "fiche" }, bandeauxRecolte(structure), h("div", { class: "hero court" }, h("img", { src: "img/accueil-l.webp", alt: "" }),
     h("div", { class: "txt" }, h("div", { class: "sur" }, structure.nom + " est accompagnée"), h("h1", null, exist ? "Corriger ma fiche" : "Faisons connaissance"), h("p", null, "Quelques questions simples. Environ 5 minutes."))), modele("fiche_individuelle").intro ? h("p", { class: "avert" }, modele("fiche_individuelle").intro) : null, f), piedVersion());
 }
@@ -264,13 +297,13 @@ async function vueSuivi() {
   const lienFiche = baseUrl() + "#/f/" + structure.id;
   const msg = S.messageRelance.replace("{lien}", lienFiche).replace("{recues}", fiches.length).replace("{attendues}", att).replace("{objectif}", obj).replace("{periode}", structure.recolteFin ? " La récolte d'informations se termine le " + dateLongue(structure.recolteFin) + "." : "");
   const alertIds = new Set(al.map(a => a.f.id));
-  $app.replaceChildren(entete(), menu("suivi"), h("div", { class: "wrap" }, bandeauxRecolte(structure), h("h2", { class: "t" }, "Suivi des fiches"),
+  $app.replaceChildren(entete(), menu("suivi"), h("div", { class: "wrap" }, bandeauxRecolte(structure), rappelSauvegarde(structure), h("h2", { class: "t" }, "Suivi des fiches"),
     h("div", { class: "cartes4" }, h("div", { class: "kpi a" }, h("b", null, String(fiches.length)), h("span", null, "fiches reçues")), h("div", { class: "kpi b" }, h("b", null, att + ""), h("span", null, "personnes attendues")),
       h("div", { class: "kpi c" }, h("b", null, pct + " %"), h("span", null, "de participation")), h("div", { class: "kpi d" }, h("b", null, String(al.length)), h("span", null, "alertes à voir"))),
     h("div", { class: "carte" }, h("b", null, "Objectif de participation : " + obj + " %"), h("div", { class: "jauge" }, h("i", { style: "width:" + Math.min(100, pct) + "%" }), h("div", { class: "obj", style: "left:" + obj + "%" })),
       pct >= obj ? h("span", { class: "badge ok" }, "Objectif atteint, bravo !") : h("span", { class: "badge alerte" }, "Encore " + (Math.ceil(att * obj / 100) - fiches.length) + " fiches pour atteindre l'objectif")),
     h("h3", { class: "t" }, "Relancer"), h("div", { class: "carte" }, h("p", null, "Message prêt à copier pour WhatsApp, SMS ou e-mail :"), h("div", { class: "msg" }, msg),
-      h("p", { style: "margin-top:12px;display:flex;gap:10px;flex-wrap:wrap" }, h("button", { class: "btn petit", onclick: () => copier(msg, "Message copié !") }, ic("copier", "bi"), "Copier le message"), h("button", { class: "btn petit sec", onclick: () => copier(lienFiche, "Lien copié !") }, ic("lien", "bi"), "Copier le lien de la fiche"))),
+      h("p", { style: "margin-top:12px;display:flex;gap:10px;flex-wrap:wrap" }, h("button", { class: "btn petit", onclick: () => copier(msg, "Message copié !") }, ic("copier", "bi"), "Copier le message"), h("button", { class: "btn petit sec", onclick: () => copier(lienFiche, "Lien copié !") }, ic("lien", "bi"), "Copier le lien de la fiche"), h("button", { class: "btn petit sec", onclick: () => location.hash = "#/affiche" }, ic("imprimer", "bi"), "Affiche à imprimer (QR code)"))),
     al.length ? [h("h3", { class: "t" }, "Alertes de cohérence"), h("div", { class: "carte" }, h("table", { class: "liste" }, h("tr", null, h("th", null, "Personne"), h("th", null, "Alerte"), h("th", null, "Correction")),
       al.map(a => h("tr", null, h("td", null, a.f.reponses.prenom + " " + a.f.reponses.nom), h("td", null, a.msg), h("td", null, h("button", { class: "btn petit sec", onclick: () => copier(baseUrl() + "#/f/" + structure.id + "/" + a.f.token, "Lien personnel copié : à envoyer à la personne") }, "Lien personnel"), " ", h("a", { class: "lien", href: "#/f/" + structure.id + "/" + a.f.token }, "Corriger"))))))] : null,
     h("h3", { class: "t" }, "Fiches reçues"), h("div", { class: "carte", style: "overflow:auto" }, h("table", { class: "liste" }, h("tr", null, h("th", null, "Nom"), h("th", { class: "cache" }, "Statut"), h("th", { class: "cache" }, "Reçue le"), h("th", null, "État")),
@@ -312,17 +345,95 @@ async function vueResultats() {
     new Chart(cv, graphConfig(q, c).cfg);
   });
 }
-function exporter(fiches) {
+function exporter(fiches, x) {
+  x = x || structure;
   const Q = questions("fiche_individuelle"), head = ["Reçue le"]; Q.forEach(q => { head.push(q.label); if (q.autre) head.push(q.label + " : autre"); });
   const rows = fiches.map(f => { const r = f.reponses, l = [new Date(f.le).toLocaleDateString("fr-FR")]; Q.forEach(q => { const v = r[q.id]; l.push(Array.isArray(v) ? v.join(", ") : v == null ? "" : v); if (q.autre) l.push(r[q.id + "_autre"] || ""); }); return l; });
-  const wb = XLSX.utils.book_new(); wb.Props = { Author: "Philippe PEM", Title: "Réponses brutes - " + structure.nom }; XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head].concat(rows)), "Réponses");
-  XLSX.writeFile(wb, "Reponses brutes - " + structure.nom.replace(/[^\wÀ-ÿ -]/g, "") + ".xlsx"); toast("Fichier Excel créé");
+  const wb = XLSX.utils.book_new(); wb.Props = { Author: "Philippe PEM", Title: "Réponses brutes - " + x.nom }; XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head].concat(rows)), "Réponses");
+  XLSX.writeFile(wb, "Reponses brutes - " + x.nom.replace(/[^\wÀ-ÿ -]/g, "") + ".xlsx"); try { localStorage.setItem("acf:sauv:" + x.id + ":" + (x.recolteFin || ""), "1"); } catch (er) { } toast("Fichier Excel créé");
 }
+
+
+/* ---------- affiche à imprimer avec le QR code du lien des membres ---------- */
+function vueAffiche() {
+  document.body.classList.add("mode-affiche");
+  const lien = baseUrl() + "#/f/" + structure.id, r = recolte(structure), q = qrcode(0, "M"); q.addData(lien); q.make();
+  $app.replaceChildren(entete(), menu("suivi"), h("div", { class: "fiche affiche-page" },
+    h("div", { class: "aff-barre" }, h("a", { class: "lien", href: "#/suivi" }, "← Retour au suivi"), h("button", { class: "btn petit", onclick: () => print() }, ic("imprimer", "bi"), "Imprimer l'affiche")),
+    h("p", { class: "avert" }, "Aperçu de l'affiche : imprimez-la (A4, de préférence en noir et blanc) et placez-la à l'entrée de l'église. Le QR code ouvre la fiche des membres."),
+    h("div", { class: "affiche" }, h("div", { class: "aff-sur" }, structure.nom), h("h1", null, "Faisons connaissance !"), h("p", { class: "aff-lead" }, "Remplissez votre fiche en 5 minutes, avec votre téléphone."),
+      h("div", { class: "aff-qr", role: "img", "aria-label": "QR code du lien de la fiche", html: q.createSvgTag({ cellSize: 10, margin: 0, scalable: true }) }),
+      h("p", { class: "aff-scan" }, "Scannez avec l'appareil photo de votre téléphone"), h("p", { class: "aff-lien" }, "ou tapez dans votre navigateur : ", h("b", null, lien.replace(/^https?:\/\//, ""))),
+      r.fin ? h("p", { class: "aff-dates" }, "Récolte d'informations " + (r.debut ? "du " + dateCourte(r.debut) + " " : "") + "jusqu'au " + dateLongue(r.fin) + " (dernier jour)") : null,
+      h("ul", { class: "aff-pts" }, h("li", null, "Une fiche par personne, même dans une famille"), h("li", null, "Environ 5 minutes, sur téléphone, tablette ou ordinateur"), h("li", null, "Vos réponses sont confidentielles")),
+      structure.feebf ? h("div", { class: "aff-pied" }, h("img", { src: "img/logo-turquoise.png", alt: "" }), h("div", null, h("b", null, S.app.comite), h("br"), S.app.devise)) : null)), piedVersion());
+}
+
+
+
+/* ---------- réglages modifiables par l'équipe AcF et l'administrateur (sans toucher au code) ---------- */
+const DEFREG = {}; let regMode = "";
+function appliquerReglages(R) {
+  if (!DEFREG.ech) Object.assign(DEFREG, { ech: S.suivi.echeancesMois.slice(), rap: S.recolte.rappelJours, cr: S.conservation.rappelJours, cm: S.conservation.moisParDefaut, ob: S.participation.objectifPct });
+  R = R || {}; const n = (v, a, b, d) => (isFinite(+v) && v !== "" && v !== null && +v >= a && +v <= b) ? Math.round(+v) : d, dur = n(R.dureeSuiviMois, 6, 60, 0);
+  S.suivi.echeancesMois = dur ? Array.from({ length: Math.floor(dur / 3) }, (_, i) => 3 * (i + 1)) : DEFREG.ech;
+  S.recolte.rappelJours = n(R.recolteRappelJours, 1, 30, DEFREG.rap); S.conservation.rappelJours = n(R.conservationRappelJours, 1, 180, DEFREG.cr);
+  S.conservation.moisParDefaut = n(R.conservationMoisParDefaut, 6, 120, DEFREG.cm); S.participation.objectifPct = n(R.objectifPct, 10, 100, DEFREG.ob); }
+async function chargerReglages(force) {
+  const m = st.mode; if (!force && regMode === m) return; regMode = m;
+  let R = null; try { R = await st.get("reglages", "global"); } catch (e) { R = null; } appliquerReglages(R); return R; }
+async function vueReglages() {
+  const R = (await chargerReglages(true)) || {}, v = (k, d) => R[k] != null && R[k] !== "" ? R[k] : d;
+  const champ = (id, lib, aide, val, min, max) => h("div", { class: "reg-l" }, h("label", { for: id }, lib), h("input", { id, class: "champ-i", type: "number", min, max, value: val, style: "max-width:120px" }), h("div", { class: "petit-gris" }, aide));
+  const dur = h("select", { id: "r-dur", class: "champ-i", style: "max-width:200px" }, [12, 18, 24, 30, 36].map(m => h("option", { value: m, selected: m === +v("dureeSuiviMois", Math.max.apply(null, DEFREG.ech || S.suivi.echeancesMois)) }, m + " mois")));
+  const a = champ("r-rec", "Rappel avant la fin de la récolte (jours)", "Le bandeau « Plus que N jours » apparaît à partir de ce nombre de jours.", v("recolteRappelJours", S.recolte.rappelJours), 1, 30),
+    b = champ("r-cr", "Alerte avant la fin de conservation (jours)", "L'administrateur est alerté ce nombre de jours avant la date de suppression des données.", v("conservationRappelJours", S.conservation.rappelJours), 1, 180),
+    c = champ("r-cm", "Conservation sans plan validé (mois après la récolte)", "Valable seulement tant que le plan d'action n'est pas validé ; ensuite, les données sont gardées jusqu'à la fin du suivi.", v("conservationMoisParDefaut", S.conservation.moisParDefaut), 6, 120),
+    d = champ("r-ob", "Objectif de participation par défaut (%)", "Proposé à la création d'une nouvelle Église (modifiable pour chaque Église).", v("objectifPct", S.participation.objectifPct), 10, 100);
+  const val = id => $app.querySelector("#" + id).value;
+  const enr = h("button", { class: "btn", onclick: async () => {
+    const o = { id: "global", dureeSuiviMois: +val("r-dur"), recolteRappelJours: +val("r-rec"), conservationRappelJours: +val("r-cr"), conservationMoisParDefaut: +val("r-cm"), objectifPct: +val("r-ob"), modifieLe: new Date().toISOString() };
+    try { await st.put("reglages", o); await chargerReglages(true); toast("Réglages enregistrés"); vueReglages(); } catch (e) { toast("Enregistrement impossible : droits insuffisants ou connexion perdue"); } } }, "Enregistrer les réglages");
+  const raz = h("button", { class: "btn sec", onclick: async () => { if (!confirm("Revenir aux valeurs d'origine de l'application ?")) return; try { await st.put("reglages", { id: "global", modifieLe: new Date().toISOString() }); await chargerReglages(true); toast("Valeurs d'origine rétablies"); vueReglages(); } catch (e) { toast("Opération impossible"); } } }, "Revenir aux valeurs d'origine");
+  $app.replaceChildren(entete(), menu("reglages"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Réglages"),
+    h("p", { class: "avert" }, "Ces réglages s'appliquent à toutes les Églises, y compris celles dont le suivi est en cours. Ils sont partagés par toute l'équipe AcF et l'administrateur."),
+    h("div", { class: "carte" }, h("h3", null, "Suivi (phase 2)"), h("div", { class: "reg-l" }, h("label", { for: "r-dur" }, "Durée du suivi"), dur, h("div", { class: "petit-gris" }, "Un point d'étape tous les 3 mois : 24 mois = 3, 6, 9, 12, 15, 18, 21 et 24 mois. La durée de conservation des données se cale sur la fin du suivi."))),
+    h("div", { class: "carte" }, h("h3", null, "Récolte d'informations"), a, d),
+    h("div", { class: "carte" }, h("h3", null, "Conservation des données"), b, c),
+    h("div", { class: "carte" }, enr, " ", raz, R.modifieLe ? h("div", { class: "petit-gris", style: "margin-top:10px" }, "Dernière modification le " + dateCourte(R.modifieLe.slice(0, 10)) + " " + R.modifieLe.slice(0, 4)) : null),
+    piedVersion())); }
+
+/* ---------- parcours des Églises : historique des étapes de l'accompagnement, sans aucune donnée personnelle ---------- */
+function etapesParcours(x) {
+  const auj = ymdParis(), E = [], pas = d => d && d < auj ? "fait" : d && d === auj ? "ajd" : "avenir", r = recolte(x), cree = x.creeLe ? x.creeLe.slice(0, 10) : "", ech = S.suivi.echeancesMois, dernier = Math.max.apply(null, ech);
+  if (cree) E.push({ d: cree, t: "Accompagnement ouvert dans l'appli", e: "fait" });
+  if (x.recolteDebut) E.push({ d: x.recolteDebut, t: "Début de la récolte d'informations", e: pas(x.recolteDebut) });
+  if (x.recolteProlongee && r.fin) E.push({ d: x.recolteProlongee.le.slice(0, 10), t: "Récolte prolongée jusqu'au " + dateCourte(r.fin) + " " + r.fin.slice(0, 4), e: "fait" });
+  if (x.recolteFin) E.push({ d: x.recolteFin, t: "Fin de la récolte d'informations (dernier jour)", e: r.etat === "fermee" ? "fait" : pas(x.recolteFin) });
+  E.push({ d: x.journeeEglise || "", t: "Journée d'Église", e: pas(x.journeeEglise) });
+  const p = x.planValideLe || "";                                    // phase 2 : toujours listée, la date se calcule dès que le plan d'action est validé
+  E.push({ d: p, t: "Plan d'action validé" + (p ? "" : " (début de la phase 2)"), e: pas(p) });
+  ech.forEach(n => { const d = p ? ajouteMois(p, n) : ""; E.push({ d, t: "Suivi à " + n + " mois" + (n === dernier ? " (fin de la phase de suivi)" : ""), e: pas(d) }); });
+  (x.etapesExtra || []).forEach((z, i) => E.push({ d: z.d, t: z.t, e: pas(z.d), extra: i }));
+  if (x.donneesSupprimeesLe) E.push({ d: x.donneesSupprimeesLe.slice(0, 10), t: "Données personnelles supprimées (le parcours est conservé)", e: "fait" });
+  const dat = E.filter(e => e.d).sort((a, b) => a.d.localeCompare(b.d)), sans = E.filter(e => !e.d);
+  return dat.concat(sans); }
+async function vueParcours() {
+  const adm = droit("administration"), L = (session.mode === "demo" ? [structure] : await st.list("structures")).filter(Boolean).sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+  const cartes = L.map(x => { const E = etapesParcours(x), D = E.filter(e => e.d), deb = D.length ? D[0].d : "", fin = x.planValideLe ? ajouteMois(x.planValideLe, Math.max.apply(null, S.suivi.echeancesMois)) : (D.length ? D[D.length - 1].d : "");
+    const mois = deb && fin ? Math.max(1, Math.round(nbJours(deb, fin) / 30.44)) : null, jr = h("input", { type: "date", value: x.journeeEglise || "", "aria-label": "Date de la journée d'Église, " + x.nom }), dX = h("input", { type: "date", "aria-label": "Date exceptionnelle, " + x.nom }), tX = h("input", { type: "text", class: "champ-i", maxlength: 80, placeholder: "Ex. : visite complémentaire, réunion avec le conseil…", "aria-label": "Intitulé de la date exceptionnelle, " + x.nom });
+    return h("div", { class: "carte parcours" }, h("div", { class: "p-tete" }, h("b", { class: "p-nom" }, x.nom), deb ? h("span", { class: "badge" }, "du " + dateCourte(deb) + " " + deb.slice(0, 4) + " au " + dateCourte(fin) + " " + fin.slice(0, 4) + (mois ? " · environ " + mois + " mois" : "")) : null),
+      E.length ? h("ol", { class: "frise2" }, E.map(e => h("li", { class: e.e }, h("span", { class: "pt", "aria-hidden": "true" }), h("span", { class: "dt" + (e.d ? "" : " nd") }, e.d ? dateCourte(e.d) + " " + e.d.slice(0, 4) : "date à fixer"), " ", e.t, e.extra !== undefined ? h("button", { class: "btn petit sec", style: "margin-left:10px;padding:2px 10px", "aria-label": "Retirer cette date : " + e.t, onclick: async () => { if (!confirm("Retirer cette date du parcours ?")) return; x.etapesExtra.splice(e.extra, 1); await st.put("structures", x); vueParcours(); } }, "Retirer") : null))) : h("p", { class: "petit-gris" }, "Aucune étape datée pour l'instant."),
+      h("div", { class: "dts" }, h("div", null, h("label", null, "Date de la journée d'Église"), jr), h("button", { class: "btn petit sec", onclick: async () => { if (jr.value) x.journeeEglise = jr.value; else delete x.journeeEglise; await st.put("structures", x); toast("Date enregistrée"); vueParcours(); } }, "Enregistrer")),
+      h("div", { class: "dts" }, h("div", null, h("label", null, "Ajouter une date exceptionnelle"), dX), h("div", { style: "flex:1;min-width:220px" }, h("label", null, "Intitulé (sans nom de personne)"), tX), h("button", { class: "btn petit sec", onclick: async () => { if (!dX.value || !tX.value.trim()) return toast("Indiquez une date et un intitulé"); (x.etapesExtra = x.etapesExtra || []).push({ d: dX.value, t: tX.value.trim().slice(0, 80) }); await st.put("structures", x); toast("Date ajoutée au parcours"); vueParcours(); } }, "Ajouter"))); });
+  $app.replaceChildren(entete(), menu("parcours"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Parcours des Églises"),
+    h("p", { class: "avert" }, "L'historique des étapes de l'accompagnement de chaque Église : quelles Églises ont été accompagnées, et pendant combien de temps. Aucune donnée personnelle ici : cet historique reste visible, même après la suppression des fiches. Réservé à l'équipe de l'AcF et à l'administrateur."),
+    cartes.length ? cartes : h("p", null, "Aucune Église pour l'instant."), piedVersion())); }
 
 /* ---------- fiche Église ---------- */
 async function vueEglise() {
   const ex = await st.get("fiches_eglise", structure.id);
-  const f = formulaire("fiche_eglise", ex ? ex.reponses : null, async r => { await st.put("fiches_eglise", { id: structure.id, reponses: r, le: new Date().toISOString() }); toast("Fiche Église enregistrée"); location.hash = "#/suivi"; }, "Enregistrer la fiche Église");
+  const f = formulaire("fiche_eglise", ex ? ex.reponses : null, async r => { await st.put("fiches_eglise", { id: structure.id, reponses: r, le: new Date().toISOString() }); toast("Fiche Église enregistrée"); location.hash = "#/suivi"; }, "Enregistrer la fiche Église", "eglise:" + structure.id);
   $app.replaceChildren(entete(), menu("eglise"), h("div", { class: "fiche" }, h("h2", { class: "t" }, "Fiche Église"), modele("fiche_eglise").intro ? h("p", { class: "avert" }, modele("fiche_eglise").intro) : null, f), piedVersion());
 }
 
@@ -339,6 +450,37 @@ function datesRecolte(x) {                                       // saisie des d
     await st.put("structures", x); toast("Dates enregistrées"); vueAdmin(); } }, "Enregistrer");
   return h("div", null, h("div", { class: "dts" }, h("div", null, h("label", null, "Début"), d), h("div", null, h("label", null, "Fin (dernier jour)"), f), ok),
     recolte(x).etat === "fermee" ? h("div", { class: "petit-gris" }, "Pour rouvrir : repoussez la date de fin.") : null); }
+
+function conservationAdmin(x) {                                  // durée de conservation (à valider par l'AcF) et suppression des données en fin de durée
+  const c = conservation(x), d = h("input", { type: "date", value: x.conservationFin || c.fin || "", "aria-label": "Conserver les fiches jusqu'au, " + x.nom });
+  const enr = h("button", { class: "btn petit sec", onclick: async () => { if (d.value) x.conservationFin = d.value; else delete x.conservationFin; await st.put("structures", x); toast("Date de conservation enregistrée"); vueAdmin(); } }, "Enregistrer");
+  const sup = h("button", { class: "btn petit danger", onclick: () => supprimerDonnees(x) }, "Supprimer les données…");
+  return h("div", null, c.etat === "supprimee" ? h("div", { class: "petit-gris" }, "Données supprimées le " + dateCourte(c.le.slice(0, 10))) : [h("div", { class: "dts" }, h("div", null, h("label", null, "Conserver jusqu'au"), d), enr),
+    h("div", { class: "petit-gris" }, c.etat === "aucune" ? "Se calcule dès qu'une date de fin de récolte ou un plan d'action validé existe" : (c.parDefaut ? (c.base === "suivi" ? "Par défaut : à la fin du suivi (plan d'action validé + " + Math.max.apply(null, S.suivi.echeancesMois) + " mois), à valider par l'AcF" : "En attendant la validation du plan d'action : " + S.conservation.moisParDefaut + " mois après la fin de la récolte ; ensuite, fin du suivi (à valider par l'AcF)") : "Date fixée par l'administrateur")),
+    c.etat === "echue" || c.etat === "proche" ? h("div", { class: "petit-gris", style: "color:" + (c.etat === "echue" ? "#B3261E" : "#9A5B00") + ";font-weight:800" }, c.etat === "echue" ? "Échéance dépassée" : "Échéance dans " + c.reste + " jour" + (c.reste > 1 ? "s" : "")) : null, h("div", { style: "margin-top:6px" }, sup)]); }
+async function supprimerDonnees(x) {
+  const fiches = await st.find("fiches", f => f.structure === x.id, x.id);
+  if (fiches.length) exporter(fiches, x);                                          // une copie Excel est toujours téléchargée avant toute suppression
+  const rep = prompt("SUPPRESSION DÉFINITIVE des données de « " + x.nom + " » :\n• " + fiches.length + " fiche(s) individuelle(s)\n• la fiche Église\n• le suivi des membres et du responsable (phase 2)\n• les traces de corrections\n\n" + (fiches.length ? "Une copie Excel des fiches vient d'être téléchargée : conservez-la.\n\n" : "") + "Cette action est irréversible.\n\nPour confirmer, tapez le mot SUPPRIMER (en majuscules) puis validez.");
+  if (rep === null) return; if (rep.trim() !== "SUPPRIMER") return toast("Le mot SUPPRIMER n'a pas été tapé : rien n'a été supprimé");
+  let n = 0, ko = 0; const del = async (c, id) => { try { await st.remove(c, id); n++; } catch (e) { ko++; } };
+  for (const f of fiches) await del("fiches", f.id);
+  await del("fiches_eglise", x.id);
+  for (const s of await st.find("suivi_rep", s => s.structure === x.id && s.kind !== "acf", x.id)) await del("suivi_rep", s.id);
+  for (const a of await st.find("audit", a => a.structure === x.id, x.id)) await del("audit", a.id);
+  x.donneesSupprimeesLe = new Date().toISOString(); await st.put("structures", x);       // seul le parcours (dates, sans donnée personnelle) est conservé
+  toast(ko ? "Données supprimées, sauf " + ko + " élément(s) protégé(s) par les règles de la base" : "Données supprimées (" + n + " éléments)"); vueAdmin(); }
+async function tableauBord(L) {                                  // administrateur : toutes les Églises sur un seul écran
+  const toutes = await st.find("fiches", () => true), N = { ouverte: 0, avenir: 0, fermee: 0 };
+  const rows = L.map(x => { const F = toutes.filter(f => f.structure === x.id), att = x.attendues || 0, pct = att ? Math.round(F.length / att * 100) : 0, al = alertes(F).length, der = F.map(f => f.le).sort().pop(), r = recolte(x), c = conservation(x);
+    N[r.etat === "libre" ? "ouverte" : r.etat]++;
+    return h("tr", null, h("td", null, h("b", null, x.nom), h("div", { class: "petit-gris" }, x.id)), h("td", null, pastilleRecolte(x)),
+      h("td", null, r.etat === "libre" ? "—" : (r.debut ? dateCourte(r.debut) : "") + " → " + (r.fin ? dateCourte(r.fin) + " " + r.fin.slice(0, 4) : "")),
+      h("td", null, h("b", null, F.length + " / " + att)), h("td", { style: "min-width:130px" }, h("div", { class: "jauge mini" }, h("i", { style: "width:" + Math.min(100, pct) + "%" }), h("div", { class: "obj", style: "left:" + (x.objectifPct || S.participation.objectifPct) + "%" })), h("span", { class: "petit-gris" }, pct + " % (objectif " + (x.objectifPct || S.participation.objectifPct) + " %)")),
+      h("td", null, al ? h("span", { class: "badge alerte" }, al + " à voir") : h("span", { class: "badge ok" }, "0")), h("td", { class: "cache" }, der ? new Date(der).toLocaleDateString("fr-FR") : "—"),
+      h("td", { class: "cache" }, c.etat === "supprimee" ? "Supprimées le " + dateCourte(c.le.slice(0, 10)) : c.etat === "aucune" ? "—" : h("span", { style: c.etat === "echue" ? "color:#B3261E;font-weight:800" : c.etat === "proche" ? "color:#9A5B00;font-weight:800" : "" }, "jusqu'au " + dateCourte(c.fin) + " " + c.fin.slice(0, 4)))); });
+  return [h("p", null, h("b", null, L.length + " Église" + (L.length > 1 ? "s" : "")), " · ", N.ouverte + " récolte(s) ouverte(s) · " + N.avenir + " à venir · " + N.fermee + " fermée(s). Chaque Église a sa propre récolte, indépendante des autres."),
+    h("div", { class: "carte", style: "overflow:auto" }, L.length ? h("table", { class: "liste" }, h("tr", null, h("th", null, "Église"), h("th", null, "Récolte"), h("th", null, "Dates"), h("th", null, "Fiches"), h("th", null, "Participation"), h("th", null, "Alertes"), h("th", { class: "cache" }, "Dernière fiche"), h("th", { class: "cache" }, "Conservation")), rows) : h("p", null, "Aucune Église pour l'instant."))]; }
 async function vueAdmin() {
   const reel = st.mode === "fb", adm = session.role === "admin", sts = reel ? (await st.list("structures")).sort((a, b) => a.nom.localeCompare(b.nom, "fr")) : [];
   const users = reel ? await st.list("users") : await st.find("users", u => u.structure === structure.id);
@@ -380,12 +522,12 @@ async function vueAdmin() {
         h("button", { class: "btn petit", disabled: !ok.length, onclick: async () => { for (const p of ok) { const o = { id: p.id, email: p.email, prenom: p.prenom, nom: p.nom, role: p.role }; if (p.role === "responsable") o.structures = [p.eglise]; await st.put("users", o); } toast(ok.length + " personne(s) enregistrée(s)"); vueAdmin(); } }, "Enregistrer " + ok.length + " personne(s)" + (ok.length < pret.length ? " (les lignes en erreur sont ignorées)" : ""))) : h("p", null, "Rien à vérifier : la liste est vide.")); } }, "Vérifier la liste"),
     apercu, h("p", { class: "aide" }, "Rien n'est enregistré avant que vous cliquiez sur « Enregistrer ». Cet outil ne crée pas les comptes de connexion (console Firebase) : il règle seulement les droits.")) : null;
   const blocEglises = reel && adm ? [h("h3", { class: "t" }, "Églises accompagnées"),
-    h("div", { class: "carte", style: "overflow:auto" }, sts.length ? h("table", { class: "liste" }, h("tr", null, h("th", null, "Église"), h("th", null, "Identifiant"), h("th", null, "Attendues"), h("th", null, "Récolte d'informations"), h("th", null, "Dates (début → fin)"), h("th", null, "Lien des membres")),
+    h("div", { class: "carte", style: "overflow:auto" }, sts.length ? h("table", { class: "liste" }, h("tr", null, h("th", null, "Église"), h("th", null, "Identifiant"), h("th", null, "Attendues"), h("th", null, "Récolte d'informations"), h("th", null, "Dates (début → fin)"), h("th", null, "Conservation des données"), h("th", null, "Lien des membres")),
       sts.map(x => { const lien = baseUrl() + "#/f/" + x.id;
         const att = h("input", { class: "champ-i", type: "number", min: 0, value: x.attendues || 0, "aria-label": "Fiches attendues pour " + x.nom, style: "width:96px;min-height:44px;padding:4px 10px;margin:0" });
         const enr = h("button", { class: "btn petit sec", onclick: async () => { const n = Math.max(0, Math.round(+att.value) || 0); x.attendues = n; await st.put("structures", x); toast("Fiches attendues : " + n); vueAdmin(); } }, "Enregistrer");
         return h("tr", null, h("td", null, x.nom), h("td", null, x.id), h("td", { style: "white-space:nowrap" }, att, " ", enr),
-        h("td", null, pastilleRecolte(x)), h("td", null, datesRecolte(x)),
+        h("td", null, pastilleRecolte(x)), h("td", null, datesRecolte(x)), h("td", null, conservationAdmin(x)),
         h("td", null, h("button", { class: "btn petit sec", onclick: () => copier(lien, "Lien copié !") }, ic("lien", "bi"), "Copier le lien"))); })) : h("p", null, "Aucune Église pour l'instant.")),
     h("h3", { class: "t" }, "Créer une Église"), h("div", { class: "carte" }, h("div", { class: "q" }, sNom), h("div", { class: "q" }, sId), h("div", { class: "q" }, sAdr), h("div", { class: "q" }, sAtt),
       h("button", { class: "btn petit", onclick: async () => { const id = sId.value.trim().toLowerCase();
@@ -394,12 +536,13 @@ async function vueAdmin() {
         await st.put("structures", { id, nom: sNom.value.trim(), adresse: sAdr.value.trim(), feebf: true, attendues: Math.max(0, +sAtt.value || 0), objectifPct: S.participation.objectifPct, plan: [], planValideLe: new Date().toISOString().slice(0, 10), creeLe: new Date().toISOString() });
         toast("Église créée"); vueAdmin(); } }, "Créer l'Église"),
       h("p", { class: "aide" }, "Les données de cette Église seront réelles : elles ne se mélangent jamais avec la démonstration."))] : [];
-  $app.replaceChildren(entete(), menu("admin"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Administration"), blocEglises,
+  $app.replaceChildren(entete(), menu("admin"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Administration"), adm ? [h("h3", { class: "t" }, "Vue d'ensemble des Églises"), h("div", { id: "tdb" }, h("p", { class: "petit-gris" }, "Chargement…"))] : null, await alerteConservation(), blocEglises,
     h("h3", { class: "t" }, "Comptes et droits"), h("div", { class: "carte", style: "overflow:auto" }, h("table", { class: "liste" }, h("tr", null, h("th", null, "Nom"), h("th", null, "E-mail"), h("th", null, "Rôle"), h("th", { class: "cache" }, reel ? "Église" : "Droits"), reel ? h("th", null, "") : null), ligneUsers)),
     reel ? [h("h3", { class: "t" }, "Ajouter plusieurs personnes d'un coup"), blocLot] : null,
     h("h3", { class: "t" }, reel ? "Donner des droits à une personne" : "Ajouter un compte"), blocUser,
     h("h3", { class: "t" }, "Traces des corrections"), h("div", { class: "carte", id: "trace", style: "overflow:auto" }),
     st.mode === "demo" ? [h("h3", { class: "t" }, "Démonstration"), h("div", { class: "carte" }, h("p", null, "Remet les données fictives de l'Église du CHEMIN à zéro."), h("button", { class: "btn petit sec", onclick: async () => { await st.reset(); sessionStorage.removeItem("acf:session"); location.hash = "#/login"; location.reload(); } }, "Réinitialiser la démo"))] : null, piedVersion()));
+  if (adm) tableauBord(reel ? sts : [structure]).then(el => { const z = document.getElementById("tdb"); if (z) z.replaceChildren(...el); });
   const sid = structure ? structure.id : undefined, tr = (await st.find("audit", () => true, sid)).sort((a, b) => String(b.le).localeCompare(String(a.le))).slice(0, 8), fiches = await st.find("fiches", () => true, sid);
   document.getElementById("trace").append(tr.length ? h("table", { class: "liste" }, h("tr", null, h("th", null, "Quand"), h("th", null, "Fiche"), h("th", null, "Champ"), h("th", null, "Avant → après"), h("th", null, "Par")),
     tr.map(t => { const f = fiches.find(x => x.id === t.fiche); return h("tr", null, h("td", null, new Date(t.le).toLocaleString("fr-FR")), h("td", null, f ? f.reponses.prenom + " " + f.reponses.nom : ""), h("td", null, t.champ), h("td", null, JSON.stringify(t.avant) + " → " + JSON.stringify(t.apres)), h("td", null, t.par)); })) : h("p", null, "Aucune correction pour l'instant."));
@@ -429,8 +572,8 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 
 /* ---------- accueil ---------- */
 async function vueAccueil() {
-  const R = S.aide.bulles.filter(b => b.rub && droit(b.droit));
-  $app.replaceChildren(entete(), menu("accueil"), h("div", { class: "wrap" }, bandeauxRecolte(structure),
+  const R = S.aide.bulles.filter(b => b.rub && droit(b.droit)), alC = await alerteConservation();
+  $app.replaceChildren(entete(), menu("accueil"), h("div", { class: "wrap" }, bandeauxRecolte(structure), rappelSauvegarde(structure), alC,
     h("div", { class: "hero court acc-hero" }, h("img", { src: "img/accueil-l.webp", alt: "" }), h("div", { class: "txt" }, h("div", { class: "sur" }, structure.nom), h("h1", null, (S.roles[session.role].salutation || "Bonjour !").replace("{prenom}", session.nom.split(" ")[0])), h("p", null, S.roles[session.role].nom + " · " + S.app.nom))),
     h("h2", { class: "t" }, "Où voulez-vous aller ?"),
     h("div", { class: "accgrid" }, R.map(b => h("a", { class: "acc p-" + b.rub, href: "#/" + b.rub }, h("span", { class: "ico" }, ic(b.icone, "ico-i")), h("b", null, b.titre), h("span", { class: "d" }, b.texte)))),
@@ -474,18 +617,19 @@ function vueGuide() {
 
 /* ---------- routeur ---------- */
 async function route() {
+  document.body.classList.remove("mode-affiche");
   const p = location.hash.replace(/^#\/?/, "").split("/");
   if (p[0] === "f" || p[0] === "s") {                  // pages publiques (membres) : la démonstration reste dans le navigateur, les vraies Églises vont dans la base
     const sid = p[1] || S.demo.structure.id, dem = sid === S.demo.structure.id;
     if (dem) { st.use("demo"); await ACF.seed(); }
     else { st.use("fb"); if (!ACF.fb.init()) { $app.replaceChildren(entete(), h("div", { class: "fiche" }, h("h2", { class: "t" }, "Connexion impossible"), h("p", null, "Vérifiez votre connexion Internet puis rechargez la page."))); return; } }
-    session = null; structure = null;
+    session = null; structure = null; await chargerReglages();
     return p[0] === "f" ? vueFiche(sid, p[2]) : ACF.p2.publique(sid, +p[2], p[3]);
   }
   const dsid = sessionStorage.getItem("acf:session");
   if (dsid) { st.use("demo"); await ACF.seed(); session = await st.get("users", dsid); if (session) session.mode = "demo"; }
   else { st.use("fb"); session = await ACF.fb.session(); }
-  structure = null;
+  structure = null; if (session) await chargerReglages();
   if (session && session.sansDroits) return vueSansDroits(session);
   if (!p[0] || p[0] === "login" || !session) { if (p[0] && p[0] !== "login") location.hash = "#/login"; return vueConnexion(); }
   const sid = session.mode === "demo" ? session.structure : session.role === "responsable" ? (session.structures || [])[0] : sessionStorage.getItem("acf:struct");
@@ -497,12 +641,13 @@ async function route() {
   if (!structure) {
     if (session.role === "responsable") return vueSansDroits(session, "Aucune Église ne vous est encore attribuée. Écrivez à l'administrateur.");
     if (p[0] === "admin" && droit("administration")) return vueAdmin();
+    if ((p[0] === "reglages" || p[0] === "parcours") && droit("suivi_acf")) return p[0] === "reglages" ? vueReglages() : vueParcours();
     location.hash = "#/eglises"; return;
   }
-  const need = { suivi: "suivi_fiches", resultats: "analyse", eglise: "fiche_eglise", admin: "administration", phase2: "suivi_phase2" };
+  const need = { reglages: "suivi_acf", parcours: "suivi_acf", affiche: "suivi_fiches", suivi: "suivi_fiches", resultats: "analyse", eglise: "fiche_eglise", admin: "administration", phase2: "suivi_phase2" };
   if (need[p[0]] && !droit(need[p[0]])) { toast("Cette rubrique n'est pas dans vos droits"); return location.hash = "#/accueil"; }
   if (p[0] === "phase2") return ACF.p2.vue(p[1], +p[2]);
-  ({ accueil: vueAccueil, suivi: vueSuivi, resultats: vueResultats, eglise: vueEglise, admin: vueAdmin }[p[0]] || vueAccueil)();
+  ({ accueil: vueAccueil, reglages: vueReglages, parcours: vueParcours, affiche: vueAffiche, suivi: vueSuivi, resultats: vueResultats, eglise: vueEglise, admin: vueAdmin }[p[0]] || vueAccueil)();
 }
 addEventListener("hashchange", route); addEventListener("load", route);
 ACF.debug = { route };

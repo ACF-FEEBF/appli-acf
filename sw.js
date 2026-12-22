@@ -1,6 +1,6 @@
 /* Service worker de l'appli AcF : fonctionne hors ligne et se met à jour tout seul.
    Stratégie « réseau d'abord » : en ligne, on prend toujours la dernière version ; sans réseau, la copie gardée. */
-const VERSION = "1.5.0", CACHE = "acf-" + VERSION;
+const VERSION = "1.6.0", CACHE = "acf-" + VERSION;
 const FICHIERS = [
   "./css/style.css",
   "./fonts/cormorant-garamond-latin-600-normal.woff2",
@@ -46,6 +46,11 @@ const FICHIERS = [
   "./img/guide/t_installer.webp",
   "./img/ic-accueil.png",
   "./img/ic-admin.png",
+  "./img/ic-archives.png",
+  "./img/ic-base.png",
+  "./img/ic-bouclier.png",
+  "./img/ic-calendrier.png",
+  "./img/ic-coffre.png",
   "./img/ic-collecte.png",
   "./img/ic-copier.png",
   "./img/ic-deconnexion.png",
@@ -54,9 +59,16 @@ const FICHIERS = [
   "./img/ic-imprimer.png",
   "./img/ic-installer.png",
   "./img/ic-lien.png",
+  "./img/ic-nuage.png",
   "./img/ic-pdf.png",
+  "./img/ic-qr.png",
   "./img/ic-resultats.png",
+  "./img/ic-reveil.png",
+  "./img/ic-sablier.png",
+  "./img/ic-serveur.png",
   "./img/ic-suivi.png",
+  "./img/ic-tableau.png",
+  "./img/ic-usb.png",
   "./img/ic-visite.png",
   "./img/ic-word.png",
   "./img/icon-192.png",
@@ -73,6 +85,7 @@ const FICHIERS = [
   "./img/p-collecte.webp",
   "./img/p-resultats.webp",
   "./img/p-suivi.webp",
+  "./img/planches/Planche4-icones-bandeaux-AcF.png",
   "./img/service-l.webp",
   "./img/service-s.webp",
   "./index.html",
@@ -91,6 +104,7 @@ const FICHIERS = [
   "./vendor/firebase-auth-compat.js",
   "./vendor/firebase-firestore-compat.js",
   "./vendor/jspdf.umd.min.js",
+  "./vendor/qrcode.js",
   "./vendor/xlsx.full.min.js"
 ];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting())); });
