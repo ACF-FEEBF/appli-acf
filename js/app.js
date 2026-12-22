@@ -533,7 +533,7 @@ async function vueAdmin() {
       h("button", { class: "btn petit", onclick: async () => { const id = sId.value.trim().toLowerCase();
         if (!sNom.value.trim() || !/^[a-z0-9-]{3,30}$/.test(id)) return toast("Nom requis, et identifiant de 3 à 30 lettres minuscules, chiffres ou tirets");
         if (sts.some(x => x.id === id)) return toast("Cet identifiant existe déjà");
-        await st.put("structures", { id, nom: sNom.value.trim(), adresse: sAdr.value.trim(), feebf: true, attendues: Math.max(0, +sAtt.value || 0), objectifPct: S.participation.objectifPct, plan: [], planValideLe: new Date().toISOString().slice(0, 10), creeLe: new Date().toISOString() });
+        await st.put("structures", { id, nom: sNom.value.trim(), adresse: sAdr.value.trim(), feebf: true, attendues: Math.max(0, +sAtt.value || 0), objectifPct: S.participation.objectifPct, plan: [], planValideLe: "", creeLe: new Date().toISOString() });
         toast("Église créée"); vueAdmin(); } }, "Créer l'Église"),
       h("p", { class: "aide" }, "Les données de cette Église seront réelles : elles ne se mélangent jamais avec la démonstration."))] : [];
   $app.replaceChildren(entete(), menu("admin"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Administration"), adm ? [h("h3", { class: "t" }, "Vue d'ensemble des Églises"), h("div", { id: "tdb" }, h("p", { class: "petit-gris" }, "Chargement…"))] : null, await alerteConservation(), blocEglises,

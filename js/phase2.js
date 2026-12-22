@@ -36,7 +36,7 @@ async function seed(s) {
 async function ensure(s) {
   let ch = false; const demo = s.id === S.demo.structure.id;
   if (!s.plan) { s.plan = demo ? S.demo.structure.plan : []; ch = true; }
-  if (!s.planValideLe) { const d = new Date(); if (demo) d.setMonth(d.getMonth() - 7); s.planValideLe = d.toISOString().slice(0, 10); ch = true; }
+  if (!s.planValideLe && demo) { const d = new Date(); d.setMonth(d.getMonth() - 7); s.planValideLe = d.toISOString().slice(0, 10); ch = true; }
   if (!s.p2seed && demo) { await seed(s); s.p2seed = true; ch = true; }
   if (ch) { try { await st.put("structures", s); } catch (e) { /* lecture seule : on garde les valeurs en mémoire */ } }
   return s;
@@ -55,7 +55,7 @@ function badgeEch(n, s, nbM, resp, acf) {
 async function vue(p1, p2) {
   const s = await ensure(A.structure);
   if (p1 === "resp" || p1 === "acf") return vueForm(p1, p2, s);
-  const R = await st.find("suivi_rep", r => r.structure === s.id, s.id), E = S.suivi.echeancesMois, ouv = E.filter(n => addMois(s.planValideLe, n) <= auj());
+  const R = await st.find("suivi_rep", r => r.structure === s.id, s.id), E = S.suivi.echeancesMois, ouv = s.planValideLe ? E.filter(n => addMois(s.planValideLe, n) <= auj()) : [];
   const mem = n => R.filter(r => r.kind === "membre" && r.mois === n), get = (k, n) => R.find(r => r.kind === k && r.mois === n);
   const sel = E.includes(p1 ? +p1 : 0) ? +p1 : (ouv.filter(n => mem(n).length).pop() || E[0]);
   const plan = s.plan.map(a => a.titre);
@@ -76,9 +76,9 @@ async function vue(p1, p2) {
 
   $app.replaceChildren(A.entete(), A.menu("phase2"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Suivi de la phase 2"), A.chantier("phase2"), 
     h("p", { class: "avert" }, "La phase 2 commence le jour où l'Église valide son plan d'action. Les échéances sont calculées à partir de cette date."),
-    h("div", { class: "carte" }, h("b", null, "Plan d'action validé le : "), h("input", { class: "champ-i", style: "max-width:220px;display:inline-block", type: "date", value: s.planValideLe, disabled: !A.droit("suivi_acf"), onchange: async e => { s.planValideLe = e.target.value; await st.put("structures", s); A.toast("Date enregistrée"); vue(); } }),
+    h("div", { class: "carte" }, h("b", null, "Plan d'action validé le : "), h("input", { class: "champ-i", style: "max-width:220px;display:inline-block", type: "date", value: s.planValideLe || "", disabled: !A.droit("suivi_acf"), onchange: async e => { s.planValideLe = e.target.value; await st.put("structures", s); A.toast("Date enregistrée"); vue(); } }),
       h("span", { class: "fl", style: "margin-left:10px" }, "Échéances de suivi : " + E.join(", ") + " mois")),
-    h("div", { class: "frise" }, E.map(n => badgeEch(n, s, mem(n).length, get("resp", n), get("acf", n)))),
+    s.planValideLe ? h("div", { class: "frise" }, E.map(n => badgeEch(n, s, mem(n).length, get("resp", n), get("acf", n)))) : h("p", { class: "avert" }, "Le plan d'action n'est pas encore validé : les dates des suivis seront calculées dès que vous aurez saisi sa date de validation ci-dessus."),
     ouv.length ? [h("h3", { class: "t" }, "Où en est le plan d'action ?"), h("div", { class: "carte", style: "overflow:auto" }, tabPlan),
       h("h3", { class: "t" }, "Évolution des 9 signes de croissance"), h("div", { class: "carte", style: "overflow:auto" }, h("p", { class: "fl" }, "Moyenne des réponses des membres. ▲ progrès · ▼ recul · = stable."), h("p", { class: "fl" }, "Les 9 signes et leurs quatre niveaux (de « Très fort » à « Très faible ») reprennent l'Annexe 5 de la Méthodologie visiteurs de l'Accompagnement fédératif." + (s.id === S.demo.structure.id ? " Dans cette démonstration, les réponses des membres sont fictives." : "")), tabSignes, cv),
       obs.length ? [h("h3", { class: "t" }, "Obstacles et aides souhaitées (" + sel + " mois)"), h("div", { class: "carte", style: "overflow:auto" }, h("table", { class: "liste" }, h("tr", null, h("th", null, "Priorité"), h("th", null, "Obstacle"), h("th", null, "Aide souhaitée"), h("th", null, "Nouvelle échéance")),
