@@ -14,6 +14,40 @@ const modele = id => S.modeles[id] || S.modeles_suivi[id];
 const questions = id => modele(id).sections.flatMap(x => x.questions);
 const baseUrl = () => location.href.split("#")[0];
 
+/* ---------- récolte d'informations : dates de début et de fin, fermeture automatique, bandeaux ---------- */
+const FUSEAU = S.recolte.fuseau;
+const ymdParis = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: FUSEAU, year: "numeric", month: "2-digit", day: "2-digit" }).format(d || new Date());
+const nbJours = (a, b) => { const A = a.split("-").map(Number), B = b.split("-").map(Number); return Math.round((Date.UTC(B[0], B[1] - 1, B[2]) - Date.UTC(A[0], A[1] - 1, A[2])) / 864e5); };
+const jourSuivant = ymd => { const A = ymd.split("-").map(Number), d = new Date(Date.UTC(A[0], A[1] - 1, A[2] + 1)); return d.toISOString().slice(0, 10); };
+const dateLongue = ymd => ymd ? new Date(ymd + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "";
+const dateCourte = ymd => ymd ? new Date(ymd + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" }) : "";
+function minuitParis(ymd) {                                    // instant (ms) du minuit de cette date à Paris, heure d'été comprise
+  const A = ymd.split("-").map(Number), t = Date.UTC(A[0], A[1] - 1, A[2]);
+  const dec = ms => { const o = {}; new Intl.DateTimeFormat("en-US", { timeZone: FUSEAU, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(ms)).forEach(x => o[x.type] = x.value); return Date.UTC(+o.year, o.month - 1, +o.day, +o.hour, +o.minute, +o.second) - ms; };
+  let ms = t - dec(t); ms = t - dec(ms); return ms; }
+function recolteTs(x) { return { debut: x && x.recolteDebut ? minuitParis(x.recolteDebut) : null, fin: x && x.recolteFin ? minuitParis(jourSuivant(x.recolteFin)) : null }; }   // la fin est « exclusive » : la récolte se ferme au minuit qui suit le dernier jour
+function recolte(x, auj) {
+  auj = auj || ymdParis(); const d = x && x.recolteDebut || "", f = x && x.recolteFin || "";
+  if (!d && !f) return { etat: "libre" };
+  const etat = f && auj > f ? "fermee" : d && auj < d ? "avenir" : "ouverte";
+  const pr = x.recolteProlongee || null;
+  return { etat, debut: d, fin: f, reste: f ? nbJours(auj, f) : null, avant: d ? nbJours(auj, d) : null, depuis: f ? nbJours(f, auj) : null, prolong: pr && f && pr.ancienne && f > pr.ancienne ? pr : null }; }
+function bandeauxRecolte(x) {                                    // bandeaux affichés à chaque ouverture de l'appli (Églises, équipe, administrateur, membres)
+  const r = recolte(x), B = [], mot = "récolte d'informations", bn = (cls, ico, titre, txt) => h("div", { class: "bn " + cls, role: "status" }, h("span", { class: "pi", "aria-hidden": "true" }, ico), h("div", null, h("b", null, titre), txt));
+  if (r.etat === "libre") return null;
+  if (r.etat === "avenir") B.push(bn("avenir", "📅", "La " + mot + " commence " + (r.avant === 1 ? "demain" : r.avant <= S.recolte.rappelJours ? "dans " + r.avant + " jours" : "bientôt"), "Elle ouvrira le " + dateLongue(r.debut) + (r.fin ? " et se terminera le " + dateLongue(r.fin) + "." : ".")));
+  if (r.etat === "ouverte") {
+    if (r.prolong) B.push(bn("prolong", "🔄", "La " + mot + " est prolongée", "Nouvelle date limite : " + dateLongue(r.fin) + " (au lieu du " + dateLongue(r.prolong.ancienne) + "). Il est encore temps de remplir votre fiche."));
+    if (r.fin && r.reste <= S.recolte.rappelJours) B.push(bn("alerte", "⏰", r.reste === 0 ? "Dernier jour de la " + mot + " !" : "Plus que " + r.reste + " jour" + (r.reste > 1 ? "s" : "") + " pour la " + mot + " !", "Elle se termine le " + dateLongue(r.fin) + " (dernier jour). Après cette date, il ne sera plus possible de remplir de nouvelle fiche."));
+    else if (!r.prolong) B.push(bn("ok", "🟢", "La " + mot + " est ouverte", (r.debut ? "Depuis le " + dateLongue(r.debut) : "En cours") + (r.fin ? ", jusqu'au " + dateLongue(r.fin) + " (dernier jour)." : ".")));
+  }
+  if (r.etat === "fermee") B.push(bn("fin", "⛔", "La " + mot + " est terminée", "Elle s'est achevée le " + dateLongue(r.fin) + ". Il n'est plus possible de remplir de nouvelle fiche."));
+  return h("div", { class: "bandeaux" }, B); }
+function pastilleRecolte(x) {
+  const r = recolte(x), P = { libre: ["ok", "Ouverte"], ouverte: ["ok", "Ouverte"], avenir: ["avenir", "À venir"], fermee: ["ferme", "Fermée"] }[r.etat];
+  const sous = r.etat === "libre" ? "sans date limite" : r.etat === "avenir" ? (r.avant === 1 ? "ouvre demain" : "ouvre dans " + r.avant + " jours") : r.etat === "fermee" ? "depuis le " + dateCourte(jourSuivant(r.fin)) : !r.fin ? "" : r.reste === 0 ? "se ferme ce soir" : "se ferme dans " + r.reste + " jour" + (r.reste > 1 ? "s" : "");
+  return h("div", null, h("span", { class: "etat " + P[0] }, h("i"), P[1]), h("div", { class: "petit-gris" }, sous)); }
+
 /* ---------- en-tête ---------- */
 function entete(titreAide) {
   const logo = structure && structure.feebf !== false, lien = session && !/^#\/(f|s)\//.test(location.hash);
@@ -27,7 +61,7 @@ function entete(titreAide) {
 }
 const ic = (n, c) => h("img", { class: c || "ic", src: "img/ic-" + n + ".png", alt: "", "aria-hidden": "true" });
 function menu(actif) {
-  const it = [["accueil", "Accueil", null, "accueil"], ["suivi", "Collecte (phase 1)", "suivi_fiches", "collecte"], ["resultats", "Résultats", "analyse", "resultats"], ["eglise", "Fiche Église", "fiche_eglise", "eglise"], ["phase2", "Suivi (phase 2)", "suivi_phase2", "suivi"], ["admin", "Administration", "administration", "admin"], ["guide", "Mode d'emploi", null, "visite"]].filter(x => !x[2] || droit(x[2]));
+  const it = [["accueil", "Accueil", null, "accueil"], ["suivi", "Récolte (phase 1)", "suivi_fiches", "collecte"], ["resultats", "Résultats", "analyse", "resultats"], ["eglise", "Fiche Église", "fiche_eglise", "eglise"], ["phase2", "Suivi (phase 2)", "suivi_phase2", "suivi"], ["admin", "Administration", "administration", "admin"], ["guide", "Mode d'emploi", null, "visite"]].filter(x => !x[2] || droit(x[2]));
   return h("div", { class: "nav" }, it.map(x => h("a", { href: "#/" + x[0], "data-rub": x[0], class: actif === x[0] ? "on" : "" }, ic(x[3], "ni"), x[1])), h("div", { class: "sp" }),
     h("a", { href: "#/login", "data-rub": "deconnexion", onclick: async e => { e.preventDefault(); const reel = session && session.mode === "fb"; sessionStorage.removeItem("acf:session"); sessionStorage.removeItem("acf:struct"); if (reel) await ACF.fb.signOut(); location.hash = "#/login"; } }, ic("deconnexion", "ni"), "Se déconnecter"));
 }
@@ -191,12 +225,20 @@ async function vueFiche(sid, token) {
   if (!structure) { $app.replaceChildren(entete(), h("div", { class: "fiche" }, h("h2", { class: "t" }, "Lien introuvable"), h("p", null, "Ce lien ne correspond à aucune Église. Demandez-le à votre responsable."))); return; }
   const exist = token ? await st.byToken("fiches", token, sid) : null;
   if (token && !exist) { $app.replaceChildren(entete(), h("div", { class: "fiche" }, h("h2", { class: "t" }, "Lien personnel introuvable"))); return; }
+  const rc = recolte(structure);                                              // une nouvelle fiche n'est possible que pendant la récolte ; la correction par lien personnel reste toujours possible
+  if (!exist && (rc.etat === "fermee" || rc.etat === "avenir")) {
+    const fer = rc.etat === "fermee";
+    $app.replaceChildren(entete(), h("div", { class: "fiche" }, h("div", { class: "carte", style: "text-align:center;padding:26px 20px" }, h("div", { style: "font-size:2.4rem", "aria-hidden": "true" }, fer ? "⛔" : "📅"),
+      h("h2", { class: "t", style: "margin:6px 0" }, fer ? "La récolte d'informations est terminée" : "La récolte d'informations n'a pas encore commencé"),
+      h("p", null, fer ? "La fiche de l'Église " : "La fiche de l'Église ", h("b", null, structure.nom), fer ? " ne peut plus être remplie depuis le " + dateLongue(jourSuivant(rc.fin)) + "." : " pourra être remplie à partir du " + dateLongue(rc.debut) + "."),
+      h("p", null, fer ? "Si vous avez un empêchement, contactez le responsable de votre Église." : "Revenez à cette date avec le même lien."))));
+    return; }
   const f = formulaire("fiche_individuelle", exist ? exist.reponses : null, async r => {
     const nom = (r.prenom + " " + r.nom).trim();
     const obj = exist ? Object.assign({}, exist, { reponses: r, modifieLe: new Date().toISOString() }) : (tk => ({ id: tk, structure: sid, token: tk, reponses: r, le: new Date().toISOString() }))(st.token());
     await st.put("fiches", obj, exist ? nom + " (lien personnel)" : nom); merci(obj, !!exist);
   }, exist ? "Enregistrer mes corrections" : "Envoyer ma fiche");
-  $app.replaceChildren(entete(), h("div", { class: "fiche" }, h("div", { class: "hero court" }, h("img", { src: "img/accueil-l.webp", alt: "" }),
+  $app.replaceChildren(entete(), h("div", { class: "fiche" }, bandeauxRecolte(structure), h("div", { class: "hero court" }, h("img", { src: "img/accueil-l.webp", alt: "" }),
     h("div", { class: "txt" }, h("div", { class: "sur" }, structure.nom + " est accompagnée"), h("h1", null, exist ? "Corriger ma fiche" : "Faisons connaissance"), h("p", null, "Quelques questions simples. Environ 5 minutes."))), modele("fiche_individuelle").intro ? h("p", { class: "avert" }, modele("fiche_individuelle").intro) : null, f), piedVersion());
 }
 function merci(obj, corr) {
@@ -220,9 +262,9 @@ async function vueSuivi() {
   const fiches = (await st.find("fiches", f => f.structure === structure.id, structure.id)).sort((a, b) => b.le.localeCompare(a.le));
   const att = structure.attendues, pct = Math.round(fiches.length / att * 100), obj = structure.objectifPct, al = alertes(fiches);
   const lienFiche = baseUrl() + "#/f/" + structure.id;
-  const msg = S.messageRelance.replace("{lien}", lienFiche).replace("{recues}", fiches.length).replace("{attendues}", att).replace("{objectif}", obj);
+  const msg = S.messageRelance.replace("{lien}", lienFiche).replace("{recues}", fiches.length).replace("{attendues}", att).replace("{objectif}", obj).replace("{periode}", structure.recolteFin ? " La récolte d'informations se termine le " + dateLongue(structure.recolteFin) + "." : "");
   const alertIds = new Set(al.map(a => a.f.id));
-  $app.replaceChildren(entete(), menu("suivi"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Suivi des fiches"),
+  $app.replaceChildren(entete(), menu("suivi"), h("div", { class: "wrap" }, bandeauxRecolte(structure), h("h2", { class: "t" }, "Suivi des fiches"),
     h("div", { class: "cartes4" }, h("div", { class: "kpi a" }, h("b", null, String(fiches.length)), h("span", null, "fiches reçues")), h("div", { class: "kpi b" }, h("b", null, att + ""), h("span", null, "personnes attendues")),
       h("div", { class: "kpi c" }, h("b", null, pct + " %"), h("span", null, "de participation")), h("div", { class: "kpi d" }, h("b", null, String(al.length)), h("span", null, "alertes à voir"))),
     h("div", { class: "carte" }, h("b", null, "Objectif de participation : " + obj + " %"), h("div", { class: "jauge" }, h("i", { style: "width:" + Math.min(100, pct) + "%" }), h("div", { class: "obj", style: "left:" + obj + "%" })),
@@ -285,6 +327,18 @@ async function vueEglise() {
 }
 
 /* ---------- administration ---------- */
+
+function datesRecolte(x) {                                       // saisie des dates par l'administrateur ; prolonger = repousser la date de fin
+  const d = h("input", { type: "date", value: x.recolteDebut || "", "aria-label": "Début de la récolte, " + x.nom }), f = h("input", { type: "date", value: x.recolteFin || "", "aria-label": "Fin de la récolte, " + x.nom });
+  const ok = h("button", { class: "btn petit sec", onclick: async () => {
+    if (d.value && f.value && f.value < d.value) return toast("La date de fin doit être après la date de début");
+    const avant = x.recolteFin || "";
+    if (f.value && avant && f.value > avant) x.recolteProlongee = { ancienne: avant, le: new Date().toISOString() };
+    else if (!f.value || (x.recolteProlongee && f.value <= x.recolteProlongee.ancienne)) delete x.recolteProlongee;
+    x.recolteDebut = d.value; x.recolteFin = f.value; if (!d.value) delete x.recolteDebut; if (!f.value) delete x.recolteFin;
+    await st.put("structures", x); toast("Dates enregistrées"); vueAdmin(); } }, "Enregistrer");
+  return h("div", null, h("div", { class: "dts" }, h("div", null, h("label", null, "Début"), d), h("div", null, h("label", null, "Fin (dernier jour)"), f), ok),
+    recolte(x).etat === "fermee" ? h("div", { class: "petit-gris" }, "Pour rouvrir : repoussez la date de fin.") : null); }
 async function vueAdmin() {
   const reel = st.mode === "fb", adm = session.role === "admin", sts = reel ? (await st.list("structures")).sort((a, b) => a.nom.localeCompare(b.nom, "fr")) : [];
   const users = reel ? await st.list("users") : await st.find("users", u => u.structure === structure.id);
@@ -326,18 +380,18 @@ async function vueAdmin() {
         h("button", { class: "btn petit", disabled: !ok.length, onclick: async () => { for (const p of ok) { const o = { id: p.id, email: p.email, prenom: p.prenom, nom: p.nom, role: p.role }; if (p.role === "responsable") o.structures = [p.eglise]; await st.put("users", o); } toast(ok.length + " personne(s) enregistrée(s)"); vueAdmin(); } }, "Enregistrer " + ok.length + " personne(s)" + (ok.length < pret.length ? " (les lignes en erreur sont ignorées)" : ""))) : h("p", null, "Rien à vérifier : la liste est vide.")); } }, "Vérifier la liste"),
     apercu, h("p", { class: "aide" }, "Rien n'est enregistré avant que vous cliquiez sur « Enregistrer ». Cet outil ne crée pas les comptes de connexion (console Firebase) : il règle seulement les droits.")) : null;
   const blocEglises = reel && adm ? [h("h3", { class: "t" }, "Églises accompagnées"),
-    h("div", { class: "carte", style: "overflow:auto" }, sts.length ? h("table", { class: "liste" }, h("tr", null, h("th", null, "Église"), h("th", null, "Identifiant"), h("th", null, "Attendues"), h("th", null, "Collecte"), h("th", null, "Lien des membres")),
+    h("div", { class: "carte", style: "overflow:auto" }, sts.length ? h("table", { class: "liste" }, h("tr", null, h("th", null, "Église"), h("th", null, "Identifiant"), h("th", null, "Attendues"), h("th", null, "Récolte d'informations"), h("th", null, "Dates (début → fin)"), h("th", null, "Lien des membres")),
       sts.map(x => { const lien = baseUrl() + "#/f/" + x.id;
         const att = h("input", { class: "champ-i", type: "number", min: 0, value: x.attendues || 0, "aria-label": "Fiches attendues pour " + x.nom, style: "width:96px;min-height:44px;padding:4px 10px;margin:0" });
         const enr = h("button", { class: "btn petit sec", onclick: async () => { const n = Math.max(0, Math.round(+att.value) || 0); x.attendues = n; await st.put("structures", x); toast("Fiches attendues : " + n); vueAdmin(); } }, "Enregistrer");
         return h("tr", null, h("td", null, x.nom), h("td", null, x.id), h("td", { style: "white-space:nowrap" }, att, " ", enr),
-        h("td", null, h("button", { class: "btn petit sec", onclick: async () => { x.ouverte = x.ouverte === false; await st.put("structures", x); vueAdmin(); } }, x.ouverte === false ? "Fermée · rouvrir" : "Ouverte · fermer")),
+        h("td", null, pastilleRecolte(x)), h("td", null, datesRecolte(x)),
         h("td", null, h("button", { class: "btn petit sec", onclick: () => copier(lien, "Lien copié !") }, ic("lien", "bi"), "Copier le lien"))); })) : h("p", null, "Aucune Église pour l'instant.")),
     h("h3", { class: "t" }, "Créer une Église"), h("div", { class: "carte" }, h("div", { class: "q" }, sNom), h("div", { class: "q" }, sId), h("div", { class: "q" }, sAdr), h("div", { class: "q" }, sAtt),
       h("button", { class: "btn petit", onclick: async () => { const id = sId.value.trim().toLowerCase();
         if (!sNom.value.trim() || !/^[a-z0-9-]{3,30}$/.test(id)) return toast("Nom requis, et identifiant de 3 à 30 lettres minuscules, chiffres ou tirets");
         if (sts.some(x => x.id === id)) return toast("Cet identifiant existe déjà");
-        await st.put("structures", { id, nom: sNom.value.trim(), adresse: sAdr.value.trim(), feebf: true, attendues: Math.max(0, +sAtt.value || 0), objectifPct: S.participation.objectifPct, ouverte: true, plan: [], planValideLe: new Date().toISOString().slice(0, 10), creeLe: new Date().toISOString() });
+        await st.put("structures", { id, nom: sNom.value.trim(), adresse: sAdr.value.trim(), feebf: true, attendues: Math.max(0, +sAtt.value || 0), objectifPct: S.participation.objectifPct, plan: [], planValideLe: new Date().toISOString().slice(0, 10), creeLe: new Date().toISOString() });
         toast("Église créée"); vueAdmin(); } }, "Créer l'Église"),
       h("p", { class: "aide" }, "Les données de cette Église seront réelles : elles ne se mélangent jamais avec la démonstration."))] : [];
   $app.replaceChildren(entete(), menu("admin"), h("div", { class: "wrap" }, h("h2", { class: "t" }, "Administration"), blocEglises,
@@ -376,7 +430,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 /* ---------- accueil ---------- */
 async function vueAccueil() {
   const R = S.aide.bulles.filter(b => b.rub && droit(b.droit));
-  $app.replaceChildren(entete(), menu("accueil"), h("div", { class: "wrap" },
+  $app.replaceChildren(entete(), menu("accueil"), h("div", { class: "wrap" }, bandeauxRecolte(structure),
     h("div", { class: "hero court acc-hero" }, h("img", { src: "img/accueil-l.webp", alt: "" }), h("div", { class: "txt" }, h("div", { class: "sur" }, structure.nom), h("h1", null, (S.roles[session.role].salutation || "Bonjour !").replace("{prenom}", session.nom.split(" ")[0])), h("p", null, S.roles[session.role].nom + " · " + S.app.nom))),
     h("h2", { class: "t" }, "Où voulez-vous aller ?"),
     h("div", { class: "accgrid" }, R.map(b => h("a", { class: "acc p-" + b.rub, href: "#/" + b.rub }, h("span", { class: "ico" }, ic(b.icone, "ico-i")), h("b", null, b.titre), h("span", { class: "d" }, b.texte)))),
@@ -452,5 +506,5 @@ async function route() {
 }
 addEventListener("hashchange", route); addEventListener("load", route);
 ACF.debug = { route };
-ACF.api = { S, st, h, ic, chantier, $app, formulaire, entete, menu, piedVersion, copier, baseUrl, droit, visite, get session() { return session; }, comptages, graphConfig, questions, modele, get structure() { return structure; }, set structure(v) { structure = v; }, toast, YEAR, COUL };
+ACF.recolteTs = recolteTs; ACF.api = { S, st, h, ic, chantier, $app, formulaire, entete, menu, piedVersion, copier, baseUrl, droit, visite, get session() { return session; }, comptages, graphConfig, questions, modele, get structure() { return structure; }, set structure(v) { structure = v; }, toast, YEAR, COUL };
 })();

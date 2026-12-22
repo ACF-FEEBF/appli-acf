@@ -5,7 +5,7 @@ ACF.seed = async function () {
   for (const u of S.demo.comptes) if (!deja.some(x => x.id === u.id)) await st.put("users", Object.assign({ structure: S.demo.structure.id }, u));   // comptes de démo ajoutés depuis : on les complète sur les anciennes données
   if (deja.length) return;
   for (const u of S.demo.comptes) await st.put("users", Object.assign({ structure: S.demo.structure.id }, u));
-  await st.put("structures", Object.assign({ objectifPct: S.participation.objectifPct, attendues: S.demo.attendues, ouverte: true }, S.demo.structure));
+  await st.put("structures", Object.assign({ objectifPct: S.participation.objectifPct, attendues: S.demo.attendues }, S.demo.structure));
   let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)];
   const pren = ["Alice", "Bruno", "Camille", "Daniel", "Élise", "Fabien", "Gaëlle", "Hugo", "Irène", "Jonas", "Karine", "Louis", "Marion", "Noé", "Océane", "Paul", "Quentin", "Rachel", "Samuel", "Tiphaine", "Ugo", "Valérie", "William", "Yasmine", "Zoé", "Adrien", "Bénédicte", "Clément", "Delphine", "Étienne", "Florence", "Gabriel", "Hélène", "Isaac", "Judith", "Kévin", "Lucie", "Mathieu", "Nadège", "Olivier"];
   const noms = ["Martel", "Duval", "Lemaire", "Garnier", "Rousseau", "Perrin", "Colin", "Masson", "Leclerc", "Fontaine", "Giraud", "Bonnet", "Chevalier", "Roche", "Marchand", "Dupuis"];

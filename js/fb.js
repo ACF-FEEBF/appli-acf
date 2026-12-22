@@ -33,6 +33,9 @@ ACF.fb = (function () {
     async byToken(c, tk) { return backend.get(c, tk); },                // le lien secret est l'identifiant du document
     async put(c, obj, par) {
       const o = propre(obj), nc = nomCol(c, o);
+      if (c === "structures") {                                         // dates de récolte en horodatages serveur : les règles Firestore s'en servent pour fermer la récolte toutes seules
+        const T = firebase.firestore.Timestamp, t = ACF.recolteTs(o); delete o.recolteDebutTs; delete o.recolteFinTs;
+        if (t.debut != null) o.recolteDebutTs = T.fromMillis(t.debut); if (t.fin != null) o.recolteFinTs = T.fromMillis(t.fin); }
       if (c === "fiches") {
         try {
           const ex = await col(c).doc(o.id).get();
