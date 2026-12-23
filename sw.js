@@ -1,6 +1,6 @@
 /* Service worker de l'appli AcF : fonctionne hors ligne et se met à jour tout seul.
    Stratégie « réseau d'abord » : en ligne, on prend toujours la dernière version ; sans réseau, la copie gardée. */
-const VERSION = "1.6.8", CACHE = "acf-" + VERSION;
+const VERSION = "1.6.9", CACHE = "acf-" + VERSION;
 const FICHIERS = [
   "./css/style.css",
   "./fonts/cormorant-garamond-latin-600-normal.woff2",
@@ -38,6 +38,9 @@ const FICHIERS = [
   "./img/guide/e_phase2_signes.webp",
   "./img/guide/e_res_graphs.webp",
   "./img/guide/e_res_haut.webp",
+  "./img/guide/mini-equipe.webp",
+  "./img/guide/mini-fiche.webp",
+  "./img/guide/mini-responsable.webp",
   "./img/guide/ph-accueil.webp",
   "./img/guide/ph-admin.webp",
   "./img/guide/ph-collecte.webp",

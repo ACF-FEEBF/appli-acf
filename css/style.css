@@ -516,5 +516,13 @@ html.sombre .acc b,html.sombre .acc .d{padding-left:14px;padding-right:14px}
 @media(min-width:761px){.fond:has(.ph){overflow:clip}.fond .ph img{position:sticky;top:0;height:calc(100vh - 130px);min-height:520px;max-height:100%;object-position:50% 100%}}
 html.sombre .fond:has(.ph){background:#241D52}
 
-.carte.gestes{border-left:5px solid #D9601A}.carte.gestes h3{margin:0 0 4px}.carte.gestes .gbtn{margin:8px 0 0}
-@media print{.guide .gestes{display:none}}
+.docs2{display:grid;gap:14px;margin:14px 0}
+.carte.doc{display:flex;gap:18px;align-items:flex-start;margin:0;border-left:8px solid #D9601A}
+.carte.doc.complet{border-left-color:#3A2A8C}
+.doc .mini{width:96px;flex:none;border:1px solid #c9c5dd;border-radius:6px;box-shadow:0 4px 12px rgba(30,20,80,.18);background:#fff}
+.doc h3{margin:8px 0 4px}.doc p{margin:0}.doc .gbtn{margin:10px 0 0}
+.etiq{display:inline-block;padding:2px 12px;border-radius:20px;font-weight:800;font-size:.82rem;color:#fff;background:#B8470C}
+.complet .etiq,.btn.violet{background:#3A2A8C}.btn.violet{color:#fff}
+html.sombre .carte.doc.complet{border-left-color:#8C7BF0}html.sombre .complet .etiq,html.sombre .btn.violet{background:#5B45D6}
+@media(max-width:560px){.doc .mini{width:64px}.carte.doc{gap:12px}}
+@media print{.guide .docs2{display:none}}

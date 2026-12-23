@@ -125,6 +125,8 @@ function visite(force) {                               // bulles d'accueil faço
   const B = S.aide.bulles.filter(b => (!maj || b.nouveau) && (!b.droit || droit(b.droit)) && (!b.cible || document.querySelector(b.cible)));
   if (!B.length) { localStorage.setItem(cleV, S.app.versionBulles); return; }
   const voile = h("div", { class: "voile2" }), anneau = h("div", { class: "anneau" }); document.body.append(voile, anneau);
+  const page = location.hash, quitter = () => { if (location.hash === page) return; removeEventListener("hashchange", quitter); voile.remove(); anneau.remove(); document.querySelectorAll(".bulle2").forEach(x => x.remove()); };   // changement de page : on ferme la visite, elle reviendra à l'accueil
+  addEventListener("hashchange", quitter);
   const fin = () => { document.querySelectorAll(".navwrap").forEach(x => x.classList.remove("ouvert")); voile.remove(); anneau.remove(); document.querySelectorAll(".bulle2").forEach(x => x.remove()); localStorage.setItem(cle, "1"); localStorage.setItem(cleV, S.app.versionBulles); };
   const montrer = () => { document.querySelectorAll(".bulle2").forEach(x => x.remove()); if (i >= B.length) return fin();
     const b = B[i], cib = b.cible && document.querySelector(b.cible); const nw = document.querySelector(".navwrap"); if (nw) nw.classList.toggle("ouvert", !!(cib && nw.contains(cib)) && getComputedStyle(nw.querySelector(".tabbar")).display !== "none"); if (cib) cib.scrollIntoView({ block: "nearest" });
@@ -638,12 +640,16 @@ function vueGuide() {
   $app.replaceChildren(entete(), menu("guide"), h("div", { class: "fiche guide" },
     ban("guide"),
     h("h2", { class: "t" }, g.titre), h("p", { class: "gsous" }, g.sousTitre),
-    h("div", { class: "carte gestes" }, h("h3", null, "L'essentiel en 3 gestes (1 page)"), h("p", null, nom === "responsable" ? "Me connecter, envoyer le lien aux membres, relancer." : "La fiche du responsable de l'Église : se connecter, envoyer le lien aux membres, relancer."),
-      h("div", { class: "gbtn" }, h("a", { class: "btn petit", href: "docs/3-gestes-responsable.pdf", target: "_blank", rel: "noopener" }, ic("pdf", "bi"), "Ouvrir et imprimer (PDF)"),
-        h("a", { class: "btn petit sec", href: "docs/3-gestes-responsable.docx", download: "" }, ic("word", "bi"), "Télécharger en Word"))),
-    h("div", { class: "gbtn" }, h("a", { class: "btn petit", href: fich + ".pdf", target: "_blank", rel: "noopener" }, ic("pdf", "bi"), "Télécharger en PDF"),
-      h("a", { class: "btn petit sec", href: fich + ".docx", download: "" }, ic("word", "bi"), "Télécharger en Word"),
-      h("button", { class: "btn petit sec", onclick: () => print() }, ic("imprimer", "bi"), "Imprimer")),
+    h("div", { class: "docs2" },
+      h("section", { class: "carte doc fiche1" }, h("img", { class: "mini", src: "img/guide/mini-fiche.webp", alt: "" }),
+        h("div", null, h("span", { class: "etiq" }, "Fiche courte · 1 page"), h("h3", null, "Les 3 gestes"), h("p", null, nom === "responsable" ? "Me connecter, envoyer le lien aux membres, relancer." : "Pour le responsable de l'Église : se connecter, envoyer le lien, relancer."),
+          h("div", { class: "gbtn" }, h("a", { class: "btn petit", href: "docs/3-gestes-responsable.pdf", target: "_blank", rel: "noopener" }, "Fiche en PDF"),
+            h("a", { class: "btn petit sec", href: "docs/3-gestes-responsable.docx", download: "" }, "Fiche en Word")))),
+      h("section", { class: "carte doc complet" }, h("img", { class: "mini", src: "img/guide/mini-" + nom + ".webp", alt: "" }),
+        h("div", null, h("span", { class: "etiq" }, "Guide complet · " + (nom === "responsable" ? 10 : 11) + " pages"), h("h3", null, "Le mode d'emploi"), h("p", null, "Tous les écrans expliqués pas à pas, avec des images. C'est aussi le texte de cette page."),
+          h("div", { class: "gbtn" }, h("a", { class: "btn petit violet", href: fich + ".pdf", target: "_blank", rel: "noopener" }, "Guide en PDF"),
+            h("a", { class: "btn petit sec", href: fich + ".docx", download: "" }, "Guide en Word"),
+            h("button", { class: "btn petit sec", onclick: () => print() }, "Imprimer le guide"))))),
     h("p", { class: "gint" }, g.intro),
     h("div", { class: "gtoc carte" }, h("b", null, "Dans ce guide"), h("ol", null, g.blocs.filter(b => b.h === 1).map((b, i) => h("li", null, h("a", { href: "#", onclick: e => { e.preventDefault(); document.getElementById("g" + (i + 1)).scrollIntoView({ behavior: "smooth", block: "start" }); } }, b.t))))),
     corps, h("div", { class: "version", style: "text-align:left" }, "aide v" + G.version)));
