@@ -328,6 +328,7 @@ async function vueSuivi() {
   const msg = S.messageRelance.replace("{lien}", lienFiche).replace("{recues}", fiches.length).replace("{attendues}", att).replace("{objectif}", obj).replace("{periode}", structure.recolteFin ? " La récolte d'informations se termine le " + dateLongue(structure.recolteFin) + "." : "");
   const alertIds = new Set(al.map(a => a.f.id));
   $app.replaceChildren(entete(), menu("suivi"), h("div", { class: "wrap" }, ban("suivi"), bandeauxRecolte(structure), rappelSauvegarde(structure), h("h2", { class: "t" }, "Suivi des fiches"),
+    h("p", null, h("a", { class: "lien", href: "docs/3-gestes-responsable.pdf", target: "_blank", rel: "noopener" }, "Besoin d'aide ? Les 3 gestes (PDF, 1 page)")),
     h("div", { class: "cartes4" }, h("div", { class: "kpi a" }, h("b", null, String(fiches.length)), h("span", null, "fiches reçues")), h("div", { class: "kpi b" }, h("b", null, att + ""), h("span", null, "personnes attendues")),
       h("div", { class: "kpi c" }, h("b", null, pct + " %"), h("span", null, "de participation")), h("div", { class: "kpi d" }, h("b", null, String(al.length)), h("span", null, "alertes à voir"))),
     (att > 0 && fiches.length >= att ? setTimeout(fete, 400) : 0, null), h("div", { class: "carte" }, h("b", null, "Objectif de participation : " + obj + " %"), h("div", { class: "jauge" }, h("i", { style: "width:" + Math.min(100, pct) + "%" }), h("div", { class: "obj", style: "left:" + obj + "%" })),
@@ -637,6 +638,9 @@ function vueGuide() {
   $app.replaceChildren(entete(), menu("guide"), h("div", { class: "fiche guide" },
     ban("guide"),
     h("h2", { class: "t" }, g.titre), h("p", { class: "gsous" }, g.sousTitre),
+    h("div", { class: "carte gestes" }, h("h3", null, "L'essentiel en 3 gestes (1 page)"), h("p", null, nom === "responsable" ? "Me connecter, envoyer le lien aux membres, relancer." : "La fiche du responsable de l'Église : se connecter, envoyer le lien aux membres, relancer."),
+      h("div", { class: "gbtn" }, h("a", { class: "btn petit", href: "docs/3-gestes-responsable.pdf", target: "_blank", rel: "noopener" }, ic("pdf", "bi"), "Ouvrir et imprimer (PDF)"),
+        h("a", { class: "btn petit sec", href: "docs/3-gestes-responsable.docx", download: "" }, ic("word", "bi"), "Télécharger en Word"))),
     h("div", { class: "gbtn" }, h("a", { class: "btn petit", href: fich + ".pdf", target: "_blank", rel: "noopener" }, ic("pdf", "bi"), "Télécharger en PDF"),
       h("a", { class: "btn petit sec", href: fich + ".docx", download: "" }, ic("word", "bi"), "Télécharger en Word"),
       h("button", { class: "btn petit sec", onclick: () => print() }, ic("imprimer", "bi"), "Imprimer")),
