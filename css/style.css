@@ -511,3 +511,6 @@ html.sombre .log .mdp-t,html.sombre .mdp-t{color:#C9C2FF}
 @media(max-width:760px){.fond:has(.ph) .log .devise{color:#FFD97A}.fond:has(.ph) .log.ouvert .devise{color:#00717C}html.sombre .fond:has(.ph) .log.ouvert .devise{color:#5FE0E8}}
 html.sombre .fond.ouvert:has(.ph){background:#241D52}
 @media(max-width:760px){html.sombre body:has(.fond.ouvert .ph),html.sombre:has(.fond.ouvert .ph){background:#241D52}}
+html.sombre .acc b,html.sombre .acc .d{padding-left:14px;padding-right:14px}
+/* v1.6.5 : sur ordinateur, la photo tient toute entière dans la hauteur visible */
+@media(min-width:761px){.fond:has(.ph){overflow:clip}.fond .ph img{position:sticky;top:0;height:calc(100vh - 130px);min-height:520px;max-height:100%;object-position:50% 100%}}
