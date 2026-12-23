@@ -514,3 +514,4 @@ html.sombre .fond.ouvert:has(.ph){background:#241D52}
 html.sombre .acc b,html.sombre .acc .d{padding-left:14px;padding-right:14px}
 /* v1.6.5 : sur ordinateur, la photo tient toute entière dans la hauteur visible */
 @media(min-width:761px){.fond:has(.ph){overflow:clip}.fond .ph img{position:sticky;top:0;height:calc(100vh - 130px);min-height:520px;max-height:100%;object-position:50% 100%}}
+html.sombre .fond:has(.ph){background:#241D52}
