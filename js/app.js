@@ -99,7 +99,7 @@ function menu(actif) {
   poser();
   const fermer = () => { wrap.classList.remove("ouvert"); btn.setAttribute("aria-expanded", "false"); mbtn.setAttribute("aria-expanded", "false"); };
   const onglets = ["accueil", "suivi", ok("resultats") ? "resultats" : "eglise", "phase2"].filter((k, n, a) => D[k] && ok(k) && a.indexOf(k) === n);
-  const court = { accueil: "Accueil", suivi: "Récolte", resultats: "Résultats", eglise: "Fiche Église", phase2: "Suivi" };
+  const court = { accueil: "Accueil", suivi: "Fiches", resultats: "Résultats", eglise: "Fiche Église", phase2: "Plan d'action" };
   const mbtn = h("button", { class: "tab tab-menu", type: "button", "aria-expanded": "false", "aria-label": "Ouvrir le menu complet", onclick: () => { const o = wrap.classList.toggle("ouvert"); mbtn.setAttribute("aria-expanded", o ? "true" : "false"); btn.setAttribute("aria-expanded", o ? "true" : "false"); } }, h("span", { class: "tab-i", "aria-hidden": "true" }, "☰"), h("span", { class: "tab-t" }, "Menu"));
   const tabbar = h("nav", { class: "tabbar", "aria-label": "Barre de navigation rapide" },
     onglets.map(k => h("a", { class: "tab" + (actif === k ? " on" : ""), href: "#/" + k, "aria-current": actif === k ? "page" : null, onclick: fermer }, ic(D[k][2], "tab-ic"), h("span", { class: "tab-t" }, court[k] || D[k][0]))), mbtn);
@@ -427,7 +427,7 @@ async function vueReglages() {
   const raz = h("button", { class: "btn sec", onclick: async () => { if (!confirm("Revenir aux valeurs d'origine de l'application ?")) return; try { await st.put("reglages", { id: "global", modifieLe: new Date().toISOString() }); await chargerReglages(true); toast("Valeurs d'origine rétablies"); vueReglages(); } catch (e) { toast("Opération impossible"); } } }, "Revenir aux valeurs d'origine");
   $app.replaceChildren(entete(), menu("reglages"), h("div", { class: "wrap" }, ban("reglages"), h("h2", { class: "t" }, "Réglages"),
     h("p", { class: "avert" }, "Ces réglages s'appliquent à toutes les Églises, y compris celles dont le suivi est en cours. Ils sont partagés par toute l'équipe AcF et l'administrateur."),
-    h("div", { class: "carte" }, h("h3", null, "Suivi (phase 2)"), h("div", { class: "reg-l" }, h("label", { for: "r-dur" }, "Durée du suivi"), dur, h("div", { class: "petit-gris" }, "Durée indicative, utilisée pour calculer les échéances et la conservation des données ; la durée réelle du suivi est décidée d'un commun accord avec chaque Église."))),
+    h("div", { class: "carte" }, h("h3", null, "Plan d'action (phase 2)"), h("div", { class: "reg-l" }, h("label", { for: "r-dur" }, "Durée du suivi"), dur, h("div", { class: "petit-gris" }, "Durée indicative, utilisée pour calculer les échéances et la conservation des données ; la durée réelle du suivi est décidée d'un commun accord avec chaque Église."))),
     h("div", { class: "carte" }, h("h3", null, "Récolte d'informations"), a, d),
     h("div", { class: "carte" }, h("h3", null, "Conservation des données"), b, c),
     h("div", { class: "carte" }, enr, " ", raz, R.modifieLe ? h("div", { class: "petit-gris", style: "margin-top:10px" }, "Dernière modification le " + dateCourte(R.modifieLe.slice(0, 10)) + " " + R.modifieLe.slice(0, 4)) : null),
@@ -510,7 +510,7 @@ async function tableauBord(L) {                                  // administrate
       h("td", null, al ? h("span", { class: "badge alerte" }, al + " à voir") : h("span", { class: "badge ok" }, "0")), h("td", { class: "cache" }, der ? new Date(der).toLocaleDateString("fr-FR") : "—"),
       h("td", { class: "cache" }, c.etat === "supprimee" ? "Supprimées le " + dateCourte(c.le.slice(0, 10)) : c.etat === "aucune" ? "—" : h("span", { style: c.etat === "echue" ? "color:#B3261E;font-weight:800" : c.etat === "proche" ? "color:#9A5B00;font-weight:800" : "" }, "jusqu'au " + dateCourte(c.fin) + " " + c.fin.slice(0, 4)))); });
   return [h("p", null, h("b", null, L.length + " Église" + (L.length > 1 ? "s" : "")), " · ", N.ouverte + " récolte(s) ouverte(s) · " + N.avenir + " à venir · " + N.fermee + " fermée(s). Chaque Église a sa propre récolte, indépendante des autres."),
-    h("div", { class: "carte", style: "overflow:auto" }, L.length ? h("table", { class: "liste" }, h("tr", null, h("th", null, "Église"), h("th", null, "Récolte"), h("th", null, "Dates"), h("th", null, "Fiches"), h("th", null, "Participation"), h("th", null, "Alertes"), h("th", { class: "cache" }, "Dernière fiche"), h("th", { class: "cache" }, "Conservation")), rows) : h("p", null, "Aucune Église pour l'instant."))]; }
+    h("div", { class: "carte", style: "overflow:auto" }, L.length ? h("table", { class: "liste" }, h("tr", null, h("th", null, "Église"), h("th", null, "Récolte des données"), h("th", null, "Dates"), h("th", null, "Fiches"), h("th", null, "Participation"), h("th", null, "Alertes"), h("th", { class: "cache" }, "Dernière fiche"), h("th", { class: "cache" }, "Conservation")), rows) : h("p", null, "Aucune Église pour l'instant."))]; }
 async function vueAdmin() {
   const reel = st.mode === "fb", adm = session.role === "admin", sts = reel ? (await st.list("structures")).sort((a, b) => a.nom.localeCompare(b.nom, "fr")) : [];
   const users = reel ? await st.list("users") : await st.find("users", u => u.structure === structure.id);

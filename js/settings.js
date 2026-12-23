@@ -1,7 +1,7 @@
 /* ===== RÉGLAGES : tout ce qui peut évoluer est ici, rien n'est codé en dur ailleurs ===== */
 window.ACF = window.ACF || {};
 ACF.SETTINGS = {
-  app: { nom: "appli AcF", devise: "une équipe pour marcher ensemble", version: "1.6.6", versionAide: "1.8", versionBulles: "1.6.4",
+  app: { nom: "appli AcF", devise: "une équipe pour marcher ensemble", version: "1.6.7", versionAide: "1.9", versionBulles: "1.6.4",
          comite: "Accompagnement fédératif", federation: "Fédération des Églises Évangéliques Baptistes de France", logo: true },
   mode: "demo",                      // mode de départ ; la connexion réelle (Firebase) est proposée sur l'écran d'accueil
   firebase: {                         // configuration publique du projet Firebase (ce n'est pas un secret : la protection vient des règles de sécurité)
@@ -15,8 +15,8 @@ ACF.SETTINGS = {
   fiches: { tailleTexte: [100, 125, 150] },
   suivi: { echeancesMois: [3, 6, 9, 12, 15, 18, 21, 24] },          // phase 2
   menu: {                                                  // menu de gauche : rubriques (libellé, droit requis, icône) et groupes
-    rubriques: { accueil: ["Accueil", null, "accueil"], suivi: ["Récolte", "suivi_fiches", "collecte"], resultats: ["Résultats", "analyse", "resultats"], eglise: ["Fiche Église", "fiche_eglise", "eglise"], phase2: ["Suivi", "suivi_phase2", "suivi"], parcours: ["Parcours des Églises", "suivi_acf", "boussole"], reglages: ["Réglages", "suivi_acf", "reglages"], admin: ["Administration", "administration", "admin"], guide: ["Mode d'emploi", null, "guide"] },
-    groupes: [{ t: "Phase 1 · Récolte", it: ["suivi", "resultats", "eglise"] }, { t: "Phase 2 · Suivi", it: ["phase2"] }, { t: "Équipe AcF", it: ["parcours", "reglages", "admin"] }]
+    rubriques: { accueil: ["Accueil", null, "accueil"], suivi: ["Suivi des fiches", "suivi_fiches", "collecte"], resultats: ["Résultats", "analyse", "resultats"], eglise: ["Fiche Église", "fiche_eglise", "eglise"], phase2: ["Plan d'action", "suivi_phase2", "suivi"], parcours: ["Parcours des Églises", "suivi_acf", "boussole"], reglages: ["Réglages", "suivi_acf", "reglages"], admin: ["Administration", "administration", "admin"], guide: ["Mode d'emploi", null, "guide"] },
+    groupes: [{ t: "Phase 1 · Données de l'Église", it: ["suivi", "resultats", "eglise"] }, { t: "Phase 2 · Suivi", it: ["phase2"] }, { t: "Équipe AcF", it: ["parcours", "reglages", "admin"] }]
   },
   bandeaux: { suivi: { f: "ban-recolte", pos: "30% 30%" }, resultats: { f: "ban-resultats", pos: "60% 30%" }, eglise: { f: "ban-eglise", pos: "45% 35%" }, phase2: { f: "ban-phase2", pos: "50% 45%" }, parcours: { f: "ban-parcours", pos: "35% 40%" }, reglages: { f: "ban-reglages", pos: "55% 50%" }, admin: { f: "ban-admin", pos: "50% 40%" }, guide: { f: "guide-l", pos: "78% 40%" } },   // photo en haut de chaque page (null = pas de photo)
   roles: {                                           // droits modifiables
@@ -30,10 +30,10 @@ ACF.SETTINGS = {
       { titre: "Besoin d'aide ? Je suis là !", texte: "Touchez ce point d'interrogation à tout moment : une aide courte s'affiche tout de suite. Pour le guide complet, utilisez « Mode d'emploi » dans le menu.", cible: ".btn-aide", nouveau: true },
       { titre: "Lire plus confortablement", texte: "Le bouton « A+ Texte » agrandit les caractères. Essayez-le !", cible: ".aplus" },
       { titre: "Accueil", texte: "Cliquez ici, ou sur le logo en haut à gauche, pour revenir à cet écran d'accueil à tout moment.", cible: "[data-rub=accueil]", pointe: "debut" },
-      { rub: "suivi", icone: "collecte", titre: "Récolte (phase 1)", texte: "Suivez l'arrivée des fiches des membres, relancez ceux qui n'ont pas répondu et traitez les alertes de cohérence.", cible: "[data-rub=suivi]", droit: "suivi_fiches", pointe: "debut" },
+      { rub: "suivi", icone: "collecte", titre: "Récolte des données de l'Église", texte: "Suivez l'arrivée des fiches des membres, relancez ceux qui n'ont pas répondu et traitez les alertes de cohérence.", cible: "[data-rub=suivi]", droit: "suivi_fiches", pointe: "debut" },
       { rub: "resultats", icone: "resultats", titre: "Résultats", texte: "Les graphiques de l'Église, avec leurs étiquettes « Tendance » ou « Résultat », l'export Excel et, selon vos droits, les documents PDF et Word à imprimer.", cible: "[data-rub=resultats]", droit: "analyse", pointe: "debut" },
       { rub: "eglise", icone: "eglise", titre: "Fiche Église", texte: "Les questions sur l'Église elle-même : foyers, activités, finances, environnement. Elles s'enregistrent étape par étape.", cible: "[data-rub=eglise]", droit: "fiche_eglise", pointe: "debut" },
-      { rub: "phase2", icone: "suivi", titre: "Suivi (phase 2)", texte: "Après le plan d'action : un accompagnement qui se poursuit pour aider l'Église à mettre en œuvre son plan d'action (rythme et durée décidés d'un commun accord), avec l'avancement des priorités et l'évolution des signes de croissance.", cible: "[data-rub=phase2]", droit: "suivi_phase2", pointe: "debut" },
+      { rub: "phase2", icone: "suivi", titre: "Plan d'action (phase 2)", texte: "Après le plan d'action : un accompagnement qui se poursuit pour aider l'Église à mettre en œuvre son plan d'action (rythme et durée décidés d'un commun accord), avec l'avancement des priorités et l'évolution des signes de croissance.", cible: "[data-rub=phase2]", droit: "suivi_phase2", pointe: "debut" },
       { rub: "parcours", icone: "boussole", titre: "Parcours des Églises", texte: "L'historique, sans aucune donnée personnelle, de l'accompagnement de chaque Église : dates de la récolte, du plan d'action et des suivis, et durée totale.", cible: "[data-rub=parcours]", droit: "suivi_acf", pointe: "debut", nouveau: true },
       { rub: "reglages", icone: "reglages", titre: "Réglages", texte: "La durée du suivi, les rappels, la durée de conservation des données et l'objectif de participation : ils valent pour toutes les Églises.", cible: "[data-rub=reglages]", droit: "suivi_acf", pointe: "debut", nouveau: true },
       { rub: "admin", icone: "admin", titre: "Administration", texte: "Créez les comptes et choisissez leurs droits, consultez la trace des corrections.", cible: "[data-rub=admin]", droit: "administration", pointe: "debut" },

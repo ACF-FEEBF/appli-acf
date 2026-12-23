@@ -14,7 +14,7 @@ function calendrier(s, E) {   // fichier .ics : un rendez-vous « journée enti�
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, ""), L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//appli AcF//FR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
   E.forEach((n, i) => { const j = addMois(s.planValideLe, n);
     L.push("BEGIN:VEVENT", "UID:acf-" + s.id + "-" + n + "@appli-acf", "DTSTAMP:" + stamp, "DTSTART;VALUE=DATE:" + ymd(j), "DTEND;VALUE=DATE:" + ymd(jourSuiv(j)),
-      "SUMMARY:" + icsTxt("Point d'étape à " + n + " mois — " + s.nom), "DESCRIPTION:" + icsTxt("Accompagnement fédératif, phase 2 : suivi à " + n + " mois. Ouvrir l'appli AcF, rubrique Suivi."),
+      "SUMMARY:" + icsTxt("Point d'étape à " + n + " mois — " + s.nom), "DESCRIPTION:" + icsTxt("Accompagnement fédératif, phase 2 : suivi à " + n + " mois. Ouvrir l'appli AcF, rubrique Plan d'action."),
       "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Point d'étape dans 7 jours", "TRIGGER:-P7D", "END:VALARM", "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Point d'étape demain", "TRIGGER:-P1D", "END:VALARM", "END:VEVENT"); });
   L.push("END:VCALENDAR");
   const a = h("a", { href: URL.createObjectURL(new Blob([L.join("\r\n")], { type: "text/calendar;charset=utf-8" })), download: "echeances-suivi.ics" }); document.body.appendChild(a); a.click(); a.remove(); A.toast("Calendrier téléchargé : ouvrez le fichier pour l'ajouter");
@@ -103,7 +103,7 @@ async function vue(p1, p2) {
   const resp = get("resp", sel), acf = get("acf", sel);
   const obs = resp ? plan.map(t => [t, resp.reponses.actions[t]]).filter(x => x[1] && (x[1].obstacle || x[1].aide)) : [];
 
-  $app.replaceChildren(A.entete(), A.menu("phase2"), h("div", { class: "wrap" }, A.ban("phase2"), h("h2", { class: "t" }, "Suivi de la phase 2"), A.chantier("phase2"), 
+  $app.replaceChildren(A.entete(), A.menu("phase2"), h("div", { class: "wrap" }, A.ban("phase2"), h("h2", { class: "t" }, "Suivi du plan d'action"), A.chantier("phase2"), 
     h("p", { class: "avert" }, "La phase 2 commence le jour où l'Église valide son plan d'action. Il est prévu que l'accompagnement se poursuive au-delà de la phase 1, pour accompagner l'Église dans la mise en œuvre de son plan d'action, de sa feuille de route et des préconisations proposées par l'AcF. Tout ceci sera décidé d'un commun accord avec l'Église."),
     h("div", { class: "carte" }, h("b", null, "Plan d'action validé le : "), h("input", { class: "champ-i", "aria-label": "Date de validation du plan d'action", style: "max-width:220px;display:inline-block", type: "date", value: s.planValideLe || "", disabled: !A.droit("suivi_acf"), onchange: async e => { s.planValideLe = e.target.value; await st.put("structures", s); A.toast("Date enregistrée"); vue(); } }),
       h("span", { class: "fl", style: "margin-left:10px" }, "Rythme et durée du suivi : décidés d'un commun accord avec l'Église")),
