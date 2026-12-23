@@ -170,13 +170,15 @@ async function vueConnexion() {
   $app.replaceChildren(h("div", { class: "top" }, h("img", { class: "lg", src: "img/logo-blanc.png", alt: "FEEBF" }),
     h("div", { class: "marque" }, S.app.nom, h("small", null, S.app.devise)), h("div", { class: "sp" }),
     h("button", { class: "btn-aide", onclick: aide, "aria-label": "Aide" }, "?")),
-    h("div", { class: "wrap" }, h("div", { class: "fond" }, h("img", { src: "img/batiment-l.webp", alt: "" }),
-      h("div", { class: "log" }, h("img", { class: "logo-t", src: "img/logo-turquoise.png", alt: "" }),
+    h("div", { class: "wrap" }, h("div", { class: "fond" }, h("picture", { class: "ph" }, h("source", { media: "(max-width:760px)", srcset: "img/login-tel.webp" }), h("img", { src: "img/login-port.webp", alt: "" })),
+      h("div", { class: "log", id: "log-boite" }, h("img", { class: "logo-t", src: "img/logo-turquoise.png", alt: "" }),
         h("h1", { html: "Bienvenue sur<br>l'" + S.app.nom }), h("div", { class: "devise" }, S.app.devise),
         h("div", { class: "sous" }, "Connexion à l'outil"),
         h("form", { class: "carte-ident", onsubmit: entrer }, em, champPw, err, bt, h("a", { class: "lien", href: "#", onclick: oubli, style: "display:block;margin-top:10px" }, "Mot de passe oublié ?"), info),
         h("div", { class: "sous", style: "margin-top:18px" }, "Ou essayez la démonstration (Église fictive, données inventées)"),
         h("div", { class: "profils-gros" }, prenoms.map(u => h("button", { class: "btn", type: "button", onclick: () => entrerDemo(u) }, S.roles[u.role].nom))),
+        h("button", { class: "cta", type: "button", onclick: () => { const f = $app.querySelector(".fond"); f.classList.add("ouvert"); $app.querySelector("#log-boite").classList.add("ouvert"); setTimeout(() => em.focus(), 50); } }, "Se connecter"),
+        h("a", { class: "cta2", href: "#", onclick: ev => { ev.preventDefault(); $app.querySelector("#log-boite").classList.add("ouvert", "demo-ouverte"); $app.querySelector(".fond").classList.add("ouvert"); } }, "Essayer la démonstration"),
         h("div", { class: "signa" }, S.app.comite + " · " + S.app.federation))),
       h("div", { class: "version" }, " ")));
 }
@@ -425,7 +427,7 @@ async function vueReglages() {
   const raz = h("button", { class: "btn sec", onclick: async () => { if (!confirm("Revenir aux valeurs d'origine de l'application ?")) return; try { await st.put("reglages", { id: "global", modifieLe: new Date().toISOString() }); await chargerReglages(true); toast("Valeurs d'origine rétablies"); vueReglages(); } catch (e) { toast("Opération impossible"); } } }, "Revenir aux valeurs d'origine");
   $app.replaceChildren(entete(), menu("reglages"), h("div", { class: "wrap" }, ban("reglages"), h("h2", { class: "t" }, "Réglages"),
     h("p", { class: "avert" }, "Ces réglages s'appliquent à toutes les Églises, y compris celles dont le suivi est en cours. Ils sont partagés par toute l'équipe AcF et l'administrateur."),
-    h("div", { class: "carte" }, h("h3", null, "Suivi (phase 2)"), h("div", { class: "reg-l" }, h("label", { for: "r-dur" }, "Durée du suivi"), dur, h("div", { class: "petit-gris" }, "Un point d'étape tous les 3 mois : 24 mois = 3, 6, 9, 12, 15, 18, 21 et 24 mois. La durée de conservation des données se cale sur la fin du suivi."))),
+    h("div", { class: "carte" }, h("h3", null, "Suivi (phase 2)"), h("div", { class: "reg-l" }, h("label", { for: "r-dur" }, "Durée du suivi"), dur, h("div", { class: "petit-gris" }, "Durée indicative, utilisée pour calculer les échéances et la conservation des données ; la durée réelle du suivi est décidée d'un commun accord avec chaque Église."))),
     h("div", { class: "carte" }, h("h3", null, "Récolte d'informations"), a, d),
     h("div", { class: "carte" }, h("h3", null, "Conservation des données"), b, c),
     h("div", { class: "carte" }, enr, " ", raz, R.modifieLe ? h("div", { class: "petit-gris", style: "margin-top:10px" }, "Dernière modification le " + dateCourte(R.modifieLe.slice(0, 10)) + " " + R.modifieLe.slice(0, 4)) : null),
