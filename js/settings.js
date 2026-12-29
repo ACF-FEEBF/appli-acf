@@ -1,7 +1,7 @@
 /* ===== RÉGLAGES : tout ce qui peut évoluer est ici, rien n'est codé en dur ailleurs ===== */
 window.ACF = window.ACF || {};
 ACF.SETTINGS = {
-  app: { nom: "appli AcF", devise: "une équipe pour marcher ensemble", version: "1.6.10", versionAide: "2.0", versionBulles: "1.6.4",
+  app: { nom: "appli AcF", devise: "une équipe pour marcher ensemble", version: "1.6.11", versionAide: "2.1", versionBulles: "1.6.4",
          comite: "Accompagnement fédératif", federation: "Fédération des Églises Évangéliques Baptistes de France", logo: true },
   mode: "demo",                      // mode de départ ; la connexion réelle (Firebase) est proposée sur l'écran d'accueil
   firebase: {                         // configuration publique du projet Firebase (ce n'est pas un secret : la protection vient des règles de sécurité)
@@ -25,6 +25,7 @@ ACF.SETTINGS = {
     responsable: { nom: "Responsable de l'Église", salutation: "Bonjour et merci de votre engagement !", droits: ["suivi_fiches", "fiche_eglise", "suivi_phase2", "suivi_resp"] }
   },
   questionAttendus: { question: "Combien de personnes de votre Église vont remplir une fiche individuelle ?", aide: "Une estimation suffit. Ce nombre sert à calculer la participation, et vous pourrez le corriger à tout moment." },
+  messageInvitation: "Chers amis, pour préparer l'accompagnement de notre Église, merci de remplir votre fiche individuelle : {lien}\nEnviron 5 minutes, sans compte ni mot de passe. Vos réponses sont confidentielles. Une seule fiche par personne.{periode} Merci !",
   messageRelance: "Bonjour à tous ! Pour préparer l'accompagnement de notre Église, il nous manque encore des fiches. Si vous ne l'avez pas encore fait, merci de remplir la vôtre : {lien}  (environ 5 minutes). Déjà {recues} fiches reçues sur {attendues} : objectif {objectif} %. Merci !",
   aide: {
     bulles: [
