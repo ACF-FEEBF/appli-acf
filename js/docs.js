@@ -22,7 +22,7 @@ ACF.docs = (function () {
     doc.setFillColor(245, 158, 66); doc.rect(20, 44, W - 40, 0.8, "F");
     doc.setTextColor(...NUIT); doc.setFontSize(28); doc.text("Résultats graphiques", W / 2, 95, { align: "center" });
     doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.setTextColor(...GRIS); doc.text(st.nom, W / 2, 108, { align: "center" });
-    doc.setFont("helvetica", "normal"); doc.setFontSize(11); doc.text("Établi le " + dateFr() + " d'après " + F.length + " fiches reçues sur " + st.attendues + " attendues.", W / 2, 120, { align: "center" });
+    doc.setFont("helvetica", "normal"); doc.setFontSize(11); doc.text("Établi le " + dateFr() + " d'après " + F.length + " fiches reçues sur " + ACF.attendus(st) + " attendues.", W / 2, 120, { align: "center" });
     doc.setFontSize(8); doc.setTextColor(138, 132, 163); doc.text(S.app.comite + " · " + S.app.federation, W / 2, 285, { align: "center" });
     // graphiques, 2 par page
     const Q = api.questions("fiche_individuelle").filter(q => q.graph), tot = Math.ceil(Q.length / 2);

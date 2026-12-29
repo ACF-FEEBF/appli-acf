@@ -31,8 +31,11 @@ ACF.fb = (function () {
     async get(c, id) { try { const d = await col(c).doc(id).get(); return d.exists ? dat(d) : null; } catch (e) { return null; } },
     async find(c, fn, sid) { const a = c === "suivi_rep" ? (await lire("suivi_rep", sid)).concat(await lire("suivi_acf", sid)) : await lire(c, sid); return a.filter(fn); },
     async byToken(c, tk) { return backend.get(c, tk); },                // le lien secret est l'identifiant du document
+    async patch(c, id, vals) { await col(c).doc(id).update(vals); },
     async put(c, obj, par) {
       const o = propre(obj), nc = nomCol(c, o);
+      if (c === "structures") {                                         // le nombre donné par le responsable n'est jamais écrasé par l'enregistrement d'une page restée ouverte
+        const cur = await col(c).doc(o.id).get(), v = cur.exists ? cur.data().attenduesResp : undefined; if (v == null) delete o.attenduesResp; else o.attenduesResp = v; }
       if (c === "structures") {                                         // dates de récolte en horodatages serveur : les règles Firestore s'en servent pour fermer la récolte toutes seules
         const T = firebase.firestore.Timestamp, t = ACF.recolteTs(o); delete o.recolteDebutTs; delete o.recolteFinTs;
         if (t.debut != null) o.recolteDebutTs = T.fromMillis(t.debut); if (t.fin != null) o.recolteFinTs = T.fromMillis(t.fin); }

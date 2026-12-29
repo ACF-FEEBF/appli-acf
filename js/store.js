@@ -11,6 +11,7 @@ ACF.store = (function () {
     async get(c, id) { return read(c).find(x => x.id === id) || null; },
     async find(c, fn) { return read(c).filter(fn); },
     async byToken(c, tk) { return read(c).find(x => x.token === tk) || null; },
+    async patch(c, id, vals) { const all = read(c), x = all.find(y => y.id === id); if (x) { Object.assign(x, vals); write(c, all); } },
     async put(c, obj, par) {
       const all = read(c); const i = all.findIndex(x => x.id === obj.id);
       if (i >= 0 && c === "fiches") {                       // trace des corrections : qui, quand, avant, après
@@ -37,6 +38,7 @@ ACF.store = (function () {
     find: (c, fn, sid) => B[cur].find(c, fn, sid),                    // sid (facultatif) : limite la lecture à une Église
     async byToken(c, tk, sid) { const x = tk ? await B[cur].byToken(c, tk) : null; return x && (!sid || x.structure === sid) ? x : null; },
     put: (c, obj, par) => B[cur].put(c, obj, par),
+    patch: (c, id, vals) => B[cur].patch(c, id, vals),               // modifie seulement les champs donnés
     remove: (c, id) => B[cur].remove(c, id),
     reset: () => demo.reset()
   };

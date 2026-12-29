@@ -323,18 +323,39 @@ function alertes(fiches) { const A = [], vus = {};
   return A; }
 
 /* ---------- suivi ---------- */
+/* Question posée au responsable : sa réponse fait foi, et il peut la corriger à tout moment. */
+function carteAttendus() {
+  const Q = S.questionAttendus, deja = !!structure.attenduesResp;
+  const ch = h("input", { id: "nb-attendus", class: "champ-i", type: "number", min: 1, max: 2000, inputmode: "numeric", value: ACF.attendus(structure) || "", "aria-describedby": "aide-attendus" });
+  return h("form", { class: "carte attendus", onsubmit: async e => { e.preventDefault(); const n = Math.round(+ch.value);
+      if (!(n >= 1 && n <= 2000)) return toast("Indiquez un nombre entre 1 et 2000");
+      try { await st.patch("structures", structure.id, { attenduesResp: n }); } catch (err) { return toast("Enregistrement impossible. Vérifiez la connexion et réessayez."); }
+      structure.attenduesResp = n; toast("Merci, c'est enregistré : " + n + (n > 1 ? " personnes" : " personne")); vueSuivi(); } },
+    h("label", { for: "nb-attendus" }, Q.question), h("p", { id: "aide-attendus", class: "petit-gris" }, Q.aide),
+    h("div", { class: "ligne" }, ch, h("button", { class: "btn petit", type: "submit" }, "Enregistrer")),
+    h("p", { class: "nb-etat" + (deja ? " ok" : "") }, deja ? "✓ Nombre enregistré par le responsable de l'Église." : structure.attendues ? "Chiffre proposé par l'équipe AcF : confirmez-le ou corrigez-le, puis enregistrez." : ""));
+}
+
+function nomResp(users, sid) {
+  const beau = t => String(t || "").trim().toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+  const L = users.filter(u => u.role === "responsable" && (u.structures || []).includes(sid)).map(u => (beau(u.prenom) + " " + beau(u.nom)).trim()).filter(Boolean);
+  return L.length ? L.join(" ou ") : "le responsable";
+}
+
 async function vueSuivi() {
   const fiches = (await st.find("fiches", f => f.structure === structure.id, structure.id)).sort((a, b) => b.le.localeCompare(a.le));
-  const att = structure.attendues, pct = Math.round(fiches.length / att * 100), obj = structure.objectifPct, al = alertes(fiches);
+  const att = ACF.attendus(structure), pct = att ? Math.round(fiches.length / att * 100) : 0, obj = structure.objectifPct, al = alertes(fiches);
   const lienFiche = baseUrl() + "#/f/" + structure.id;
-  const msg = S.messageRelance.replace("{lien}", lienFiche).replace("{recues}", fiches.length).replace("{attendues}", att).replace("{objectif}", obj).replace("{periode}", structure.recolteFin ? " La récolte d'informations se termine le " + dateLongue(structure.recolteFin) + "." : "");
+  const nf = fiches.length, modele_ = nf === 0 ? S.messageRelance.replace("Déjà {recues} fiches reçues sur {attendues}", "Nous attendons {attendues} fiches") : nf === 1 ? S.messageRelance.replace("fiches reçues sur", "fiche reçue sur") : S.messageRelance;
+  const msg = modele_.replace("{lien}", lienFiche).replace("{recues}", fiches.length).replace("{attendues}", att).replace("{objectif}", obj).replace("{periode}", structure.recolteFin ? " La récolte d'informations se termine le " + dateLongue(structure.recolteFin) + "." : "");
   const alertIds = new Set(al.map(a => a.f.id));
   $app.replaceChildren(entete(), menu("suivi"), h("div", { class: "wrap" }, ban("suivi"), bandeauxRecolte(structure), rappelSauvegarde(structure), h("h2", { class: "t" }, "Suivi des fiches"),
     h("p", null, h("a", { class: "lien", href: "docs/3-gestes-responsable.pdf", target: "_blank", rel: "noopener" }, "Besoin d'aide ? Les 3 gestes (PDF, 1 page)")),
-    h("div", { class: "cartes4" }, h("div", { class: "kpi a" }, h("b", null, String(fiches.length)), h("span", null, "fiches reçues")), h("div", { class: "kpi b" }, h("b", null, att + ""), h("span", null, "personnes attendues")),
+    session.role === "responsable" ? carteAttendus() : null,
+    h("div", { class: "cartes4" }, h("div", { class: "kpi a" }, h("b", null, String(fiches.length)), h("span", null, fiches.length > 1 ? "fiches reçues" : "fiche reçue")), h("div", { class: "kpi b" }, h("b", null, att + ""), h("span", null, "personnes attendues")),
       h("div", { class: "kpi c" }, h("b", null, pct + " %"), h("span", null, "de participation")), h("div", { class: "kpi d" }, h("b", null, String(al.length)), h("span", null, "alertes à voir"))),
     (att > 0 && fiches.length >= att ? setTimeout(fete, 400) : 0, null), h("div", { class: "carte" }, h("b", null, "Objectif de participation : " + obj + " %"), h("div", { class: "jauge" }, h("i", { style: "width:" + Math.min(100, pct) + "%" }), h("div", { class: "obj", style: "left:" + obj + "%" })),
-      pct >= obj ? h("span", { class: "badge ok" }, "Objectif atteint, bravo !") : h("span", { class: "badge alerte" }, "Encore " + (Math.ceil(att * obj / 100) - fiches.length) + " fiches pour atteindre l'objectif")),
+      pct >= obj ? h("span", { class: "badge ok" }, "Objectif atteint, bravo !") : h("span", { class: "badge alerte" }, "Encore " + (Math.ceil(att * obj / 100) - fiches.length) + (Math.ceil(att * obj / 100) - fiches.length > 1 ? " fiches" : " fiche") + " pour atteindre l'objectif")),
     h("h3", { class: "t" }, "Relancer"), h("div", { class: "carte" }, h("p", null, "Message prêt à copier pour WhatsApp, SMS ou e-mail :"), h("div", { class: "msg" }, msg),
       h("p", { style: "margin-top:12px;display:flex;gap:10px;flex-wrap:wrap" }, h("button", { class: "btn petit", onclick: () => copier(msg, "Message copié !") }, ic("copier", "bi"), "Copier le message"), h("button", { class: "btn petit sec", onclick: () => copier(lienFiche, "Lien copié !") }, ic("lien", "bi"), "Copier le lien de la fiche"), h("button", { class: "btn petit sec", onclick: () => location.hash = "#/affiche" }, ic("imprimer", "bi"), "Affiche à imprimer (QR code)"))),
     al.length ? [h("h3", { class: "t" }, "Alertes de cohérence"), h("div", { class: "carte" }, h("table", { class: "liste" }, h("tr", null, h("th", null, "Personne"), h("th", null, "Alerte"), h("th", null, "Correction")),
@@ -366,7 +387,7 @@ function graphConfig(q, c) {
 async function vueResultats() {
   const fiches = await st.find("fiches", f => f.structure === structure.id, structure.id); const grafs = [];
   $app.replaceChildren(entete(), menu("resultats"), h("div", { class: "wrap" }, ban("resultats"), h("h2", { class: "t" }, "Résultats graphiques"),
-    h("p", { class: "avert" }, "« Tendance » : répartition à interpréter. « Résultat » : simple décompte. Basé sur " + fiches.length + " fiches reçues sur " + structure.attendues + " attendues."),
+    h("p", { class: "avert" }, "« Tendance » : répartition à interpréter. « Résultat » : simple décompte. Basé sur " + fiches.length + " fiches reçues sur " + ACF.attendus(structure) + " attendues."),
     h("div", { class: "carte", style: "display:flex;gap:10px;flex-wrap:wrap" }, h("button", { class: "btn petit vert", onclick: () => exporter(fiches) }, ic("excel", "bi"), "Exporter les réponses brutes (Excel)"),
       droit("documents") ? [h("button", { class: "btn petit", onclick: () => ACF.docs.pdfResultats() }, ic("pdf", "bi"), "PDF Résultats graphiques"), h("button", { class: "btn petit", onclick: () => ACF.docs.wordEglise() }, ic("word", "bi"), "Word Fiche Église (2 colonnes)"), h("button", { class: "btn petit", onclick: () => ACF.docs.wordAutres() }, ic("word", "bi"), "Word Liste des « autres » réponses")] : null),
     h("div", { class: "grafs", id: "g" }), piedVersion()));
@@ -505,7 +526,7 @@ async function supprimerDonnees(x) {
   toast(ko ? "Données supprimées, sauf " + ko + " élément(s) protégé(s) par les règles de la base" : "Données supprimées (" + n + " éléments)"); vueAdmin(); }
 async function tableauBord(L) {                                  // administrateur : toutes les Églises sur un seul écran
   const toutes = await st.find("fiches", () => true), N = { ouverte: 0, avenir: 0, fermee: 0 };
-  const rows = L.map(x => { const F = toutes.filter(f => f.structure === x.id), att = x.attendues || 0, pct = att ? Math.round(F.length / att * 100) : 0, al = alertes(F).length, der = F.map(f => f.le).sort().pop(), r = recolte(x), c = conservation(x);
+  const rows = L.map(x => { const F = toutes.filter(f => f.structure === x.id), att = ACF.attendus(x), pct = att ? Math.round(F.length / att * 100) : 0, al = alertes(F).length, der = F.map(f => f.le).sort().pop(), r = recolte(x), c = conservation(x);
     N[r.etat === "libre" ? "ouverte" : r.etat]++;
     return h("tr", null, h("td", null, h("b", null, x.nom), h("div", { class: "petit-gris" }, x.id)), h("td", null, pastilleRecolte(x)),
       h("td", null, r.etat === "libre" ? "—" : (r.debut ? dateCourte(r.debut) : "") + " → " + (r.fin ? dateCourte(r.fin) + " " + r.fin.slice(0, 4) : "")),
@@ -559,7 +580,7 @@ async function vueAdmin() {
       sts.map(x => { const lien = baseUrl() + "#/f/" + x.id;
         const att = h("input", { class: "champ-i", type: "number", min: 0, value: x.attendues || 0, "aria-label": "Fiches attendues pour " + x.nom, style: "width:96px;min-height:44px;padding:4px 10px;margin:0" });
         const enr = h("button", { class: "btn petit sec", onclick: async () => { const n = Math.max(0, Math.round(+att.value) || 0); x.attendues = n; await st.put("structures", x); toast("Fiches attendues : " + n); vueAdmin(); } }, "Enregistrer");
-        return h("tr", null, h("td", null, x.nom), h("td", null, x.id), h("td", { style: "white-space:nowrap" }, att, " ", enr),
+        return h("tr", null, h("td", null, x.nom), h("td", null, x.id), x.attenduesResp ? h("td", null, h("b", null, String(x.attenduesResp)), h("div", { class: "petit-gris" }, "renseigné par " + nomResp(users, x.id))) : h("td", { style: "white-space:nowrap" }, att, " ", enr),
         h("td", null, pastilleRecolte(x)), h("td", null, datesRecolte(x)), h("td", null, conservationAdmin(x)),
         h("td", null, h("button", { class: "btn petit sec", onclick: () => copier(lien, "Lien copié !") }, ic("lien", "bi"), "Copier le lien"))); })) : h("p", null, "Aucune Église pour l'instant.")),
     h("h3", { class: "t" }, "Créer une Église"), h("div", { class: "carte" }, h("div", { class: "q" }, sNom), h("div", { class: "q" }, sId), h("div", { class: "q" }, sAdr), h("div", { class: "q" }, sAtt),
