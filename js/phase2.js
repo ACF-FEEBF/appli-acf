@@ -76,7 +76,7 @@ function badgeEch(n, s, nbM, resp, acf) {
     ouvert ? h("div", null, h("span", { class: "badge ok" }, nbM + " réponses"), " ", resp ? h("span", { class: "badge ok" }, "Responsable ✓") : h("span", { class: "badge alerte" }, "Responsable à faire")) : h("span", { class: "badge res" }, "À venir"),
     ouvert ? h("div", { class: "btns" },
       h("button", { class: "btn petit sec", onclick: () => A.copier(A.baseUrl() + "#/s/" + s.id + "/" + n, "Lien du suivi à " + n + " mois copié") }, "Lien pour les membres"),
-      A.droit("suivi_resp") ? h("a", { class: "btn petit", href: "#/phase2/resp/" + n }, "Section responsable") : null,
+      A.droit("suivi_resp") || A.droit("suivi_acf") ? h("a", { class: "btn petit" + (A.droit("suivi_resp") ? "" : " sec"), href: "#/phase2/resp/" + n }, A.droit("suivi_resp") ? "Section responsable" : "Voir la section responsable") : null,
       A.droit("suivi_acf") ? h("button", { class: "btn petit sec", onclick: () => ouvrirRappel(s, n) }, "Préparer un rappel") : null,
       A.droit("suivi_acf") ? h("a", { class: "btn petit sec", href: "#/phase2/acf/" + n }, acf ? "Notes ACF ✓" : "Notes ACF") : null) : null);
 }
@@ -125,10 +125,12 @@ async function vue(p1, p2) {
 
 async function vueForm(kind, mois, s) {
   const need = kind === "resp" ? "suivi_resp" : "suivi_acf";
-  if (!A.droit(need) || !S.suivi.echeancesMois.includes(mois)) { A.toast("Cette rubrique n'est pas dans vos droits"); location.hash = "#/phase2"; return; }
+  const lecture = kind === "resp" && !A.droit("suivi_resp") && A.droit("suivi_acf");
+  if (!(A.droit(need) || lecture) || !S.suivi.echeancesMois.includes(mois)) { A.toast("Cette rubrique n'est pas dans vos droits"); location.hash = "#/phase2"; return; }
   const mid = kind === "resp" ? "suivi_responsable" : "suivi_acf", M = A.modele(mid);
   const ex = (await st.find("suivi_rep", r => r.structure === s.id && r.mois === mois && r.kind === kind, s.id))[0];
-  const f = A.formulaire(mid, ex ? ex.reponses : null, async r => { await st.put("suivi_rep", { id: ex ? ex.id : "r" + st.uid(), structure: s.id, mois, kind, reponses: r, le: new Date().toISOString(), v: M.version }); A.toast("Enregistré"); location.hash = "#/phase2/" + mois; }, "Enregistrer");
+  if (lecture) return $app.replaceChildren(A.entete(), A.menu("phase2"), h("div", { class: "wrap" }, A.chantier("phase2"), h("h2", { class: "t" }, M.titre + " — " + mois + " mois"), await A.lectureSeule(mid, ex), A.piedVersion()));
+  const f = A.formulaire(mid, ex ? ex.reponses : null, async r => { await st.put("suivi_rep", { id: ex ? ex.id : "r" + st.uid(), structure: s.id, mois, kind, reponses: r, le: new Date().toISOString(), v: M.version, par: kind === "resp" ? A.monNom() : "" }); A.toast("Enregistré"); location.hash = "#/phase2/" + mois; }, "Enregistrer");
   $app.replaceChildren(A.entete(), A.menu("phase2"), h("div", { class: "wrap" }, A.chantier("phase2"), h("h2", { class: "t" }, M.titre + " — " + mois + " mois"), M.intro ? h("p", { class: "avert" }, M.intro) : null, f, A.piedVersion()));
 }
 

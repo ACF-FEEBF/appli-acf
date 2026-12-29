@@ -1,7 +1,7 @@
 /* ===== RÉGLAGES : tout ce qui peut évoluer est ici, rien n'est codé en dur ailleurs ===== */
 window.ACF = window.ACF || {};
 ACF.SETTINGS = {
-  app: { nom: "appli AcF", devise: "une équipe pour marcher ensemble", version: "1.6.11", versionAide: "2.1", versionBulles: "1.6.4",
+  app: { nom: "appli AcF", devise: "une équipe pour marcher ensemble", version: "1.6.12", versionAide: "2.2", versionBulles: "1.6.4",
          comite: "Accompagnement fédératif", federation: "Fédération des Églises Évangéliques Baptistes de France", logo: true },
   mode: "demo",                      // mode de départ ; la connexion réelle (Firebase) est proposée sur l'écran d'accueil
   firebase: {                         // configuration publique du projet Firebase (ce n'est pas un secret : la protection vient des règles de sécurité)
@@ -20,9 +20,9 @@ ACF.SETTINGS = {
   },
   bandeaux: { suivi: { f: "ban-recolte", pos: "30% 30%" }, resultats: { f: "ban-resultats", pos: "60% 30%" }, eglise: { f: "ban-eglise", pos: "45% 35%" }, phase2: { f: "ban-phase2", pos: "50% 45%" }, parcours: { f: "ban-parcours", pos: "35% 40%" }, reglages: { f: "ban-reglages", pos: "55% 50%" }, admin: { f: "ban-admin", pos: "50% 40%" }, guide: { f: "guide-l", pos: "78% 40%" } },   // photo en haut de chaque page (null = pas de photo)
   roles: {                                           // droits modifiables
-    admin:       { nom: "Administrateur", salutation: "Bonjour {prenom} !", droits: ["lecture", "analyse", "documents", "administration", "suivi_fiches", "fiche_eglise", "suivi_phase2", "suivi_acf", "suivi_resp"] },
-    equipe:      { nom: "Équipe AcF", salutation: "Bonjour à toute l'équipe AcF !", droits: ["lecture", "analyse", "documents", "suivi_fiches", "suivi_phase2", "suivi_acf"] },
-    responsable: { nom: "Responsable de l'Église", salutation: "Bonjour et merci de votre engagement !", droits: ["suivi_fiches", "fiche_eglise", "suivi_phase2", "suivi_resp"] }
+    admin:       { nom: "Administrateur", salutation: "Bonjour {prenom} !", droits: ["lecture", "analyse", "documents", "administration", "suivi_fiches", "fiche_eglise", "suivi_phase2", "suivi_acf"] },
+    equipe:      { nom: "Équipe AcF", salutation: "Bonjour à toute l'équipe AcF !", droits: ["lecture", "analyse", "documents", "suivi_fiches", "fiche_eglise", "suivi_phase2", "suivi_acf"] },
+    responsable: { nom: "Responsable de l'Église", salutation: "Bonjour et merci de votre engagement !", droits: ["suivi_fiches", "fiche_eglise", "fiche_eglise_saisie", "suivi_phase2", "suivi_resp"] }
   },
   questionAttendus: { question: "Combien de personnes de votre Église vont remplir une fiche individuelle ?", aide: "Une estimation suffit. Ce nombre sert à calculer la participation, et vous pourrez le corriger à tout moment." },
   messageInvitation: "Chers amis, pour préparer l'accompagnement de notre Église, merci de remplir votre fiche individuelle : {lien}\nEnviron 5 minutes, sans compte ni mot de passe. Vos réponses sont confidentielles. Une seule fiche par personne.{periode} Merci !",

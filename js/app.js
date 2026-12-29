@@ -12,7 +12,7 @@ const copier = async (txt, ok) => { try { await navigator.clipboard.writeText(tx
 const droit = d => session && S.roles[session.role].droits.includes(d);
 const modele = id => S.modeles[id] || S.modeles_suivi[id];
 const questions = id => modele(id).sections.flatMap(x => x.questions);
-const baseUrl = () => location.href.split("#")[0];
+const baseUrl = () => location.origin + location.pathname;
 
 /* ---------- récolte d'informations : dates de début et de fin, fermeture automatique, bandeaux ---------- */
 const FUSEAU = S.recolte.fuseau;
@@ -485,9 +485,30 @@ async function vueParcours() {
     cartes.length ? cartes : h("p", null, "Aucune Église pour l'instant."), piedVersion())); }
 
 /* ---------- fiche Église ---------- */
+/* Ce que le responsable a saisi : lui seul l'écrit ; l'AcF le consulte, avec son prénom, son nom et la date. */
+const monNom = () => ((session.prenom || "") + " " + (session.nom || "")).trim();
+async function nomSaisie(doc) {
+  if (doc && doc.par) return doc.par;
+  let users = []; try { users = await st.find("users", () => true); } catch (e) { }       // seul l'administrateur peut lire la liste des comptes
+  return nomResp(users, structure.id);
+}
+async function lectureSeule(mid, doc) {
+  const nom = await nomSaisie(doc), qui = nom === "le responsable" ? "le responsable de l'Église" : nom + ", responsable de l'Église";
+  if (!doc) return h("div", null, h("p", { class: "lu-par attente" }, "Pas encore remplie. Seul " + qui + ", peut la remplir."));
+  const val = (q, R) => { const v = R[q.id]; let t = "";
+    if (Array.isArray(v)) t = v.join(", ");
+    else if (v && typeof v === "object") t = Object.entries(v).map(([k, x]) => k + " : " + (x && typeof x === "object" ? [x.statut, x.pct !== "" && x.pct != null ? x.pct + " %" : "", x.obstacle && "obstacle : " + x.obstacle, x.aide && "aide souhaitée : " + x.aide, x.echeance && "échéance : " + dateLongue(x.echeance)].filter(Boolean).join(" · ") : x)).join("\n");
+    else if (v != null) t = q.type === "date" && v ? dateLongue(v) : String(v);
+    if (R[q.id + "_autre"]) t += (t ? " · " : "") + R[q.id + "_autre"];
+    return t || "—"; };
+  return h("div", null, h("p", { class: "lu-par" }, "Remplie par " + qui + ", enregistrée le " + dateLongue(String(doc.le).slice(0, 10)) + "."),
+    modele(mid).sections.map(sec => [h("h3", { class: "t" }, sec.titre), h("div", { class: "carte" }, h("dl", { class: "lu" }, sec.questions.map(q => [h("dt", null, q.label), h("dd", null, val(q, doc.reponses))])))]));
+}
+
 async function vueEglise() {
   const ex = await st.get("fiches_eglise", structure.id);
-  const f = formulaire("fiche_eglise", ex ? ex.reponses : null, async r => { await st.put("fiches_eglise", { id: structure.id, reponses: r, le: new Date().toISOString() }); toast("Fiche Église enregistrée"); location.hash = "#/suivi"; }, "Enregistrer la fiche Église", "eglise:" + structure.id);
+  if (!droit("fiche_eglise_saisie")) return $app.replaceChildren(entete(), menu("eglise"), h("div", { class: "fiche" }, ban("eglise"), h("h2", { class: "t" }, "Fiche Église"), await lectureSeule("fiche_eglise", ex), piedVersion()));
+  const f = formulaire("fiche_eglise", ex ? ex.reponses : null, async r => { await st.put("fiches_eglise", { id: structure.id, reponses: r, le: new Date().toISOString(), par: monNom() }); toast("Fiche Église enregistrée"); location.hash = "#/suivi"; }, "Enregistrer la fiche Église", "eglise:" + structure.id);
   $app.replaceChildren(entete(), menu("eglise"), h("div", { class: "fiche" }, ban("eglise"), h("h2", { class: "t" }, "Fiche Église"), modele("fiche_eglise").intro ? h("p", { class: "avert" }, modele("fiche_eglise").intro) : null, f), piedVersion());
 }
 
@@ -725,5 +746,5 @@ async function route() {
 }
 addEventListener("hashchange", route); addEventListener("load", route);
 ACF.debug = { route };
-ACF.recolteTs = recolteTs; ACF.api = { S, st, h, ic, ban, squelette, chantier, $app, formulaire, entete, menu, piedVersion, copier, baseUrl, droit, visite, get session() { return session; }, comptages, graphConfig, questions, modele, get structure() { return structure; }, set structure(v) { structure = v; }, toast, YEAR, COUL };
+ACF.recolteTs = recolteTs; ACF.api = { lectureSeule, monNom, S, st, h, ic, ban, squelette, chantier, $app, formulaire, entete, menu, piedVersion, copier, baseUrl, droit, visite, get session() { return session; }, comptages, graphConfig, questions, modele, get structure() { return structure; }, set structure(v) { structure = v; }, toast, YEAR, COUL };
 })();
