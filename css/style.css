@@ -526,3 +526,11 @@ html.sombre .fond:has(.ph){background:#241D52}
 html.sombre .carte.doc.complet{border-left-color:#8C7BF0}html.sombre .complet .etiq,html.sombre .btn.violet{background:#5B45D6}
 @media(max-width:560px){.doc .mini{width:64px}.carte.doc{gap:12px}}
 @media print{.guide .docs2{display:none}}
+
+/* question au responsable : nombre de personnes attendues */
+.carte.attendus{margin-bottom:16px;border-left:6px solid #5B4FE0}
+.carte.attendus label{display:block;font-weight:800;font-size:1.05em}
+.carte.attendus .ligne{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.carte.attendus .ligne .champ-i{width:120px;margin:0}
+.carte.attendus .nb-etat{margin:10px 0 0;font-size:.9em}
+.carte.attendus .nb-etat.ok{font-weight:700}
